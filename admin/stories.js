@@ -560,7 +560,7 @@
 
       const isEditing = !!editingStoryId;
       const action = isEditing ? "updateStory" : "createStory";
-      const token = session?.token || sessionStorage.getItem("uaf_admin_token") || window.__uafAdminSession?.token || "";
+      const token = session?.token || localStorage.getItem("uaf_admin_token") || sessionStorage.getItem("uaf_admin_token") || window.__uafAdminSession?.token || "";
       const payload = {
         token: token,
         id: editingStoryId || undefined,
@@ -629,7 +629,7 @@
   }
 
     async function syncCloudStories(session, notify = false) {
-    const token = session?.token || sessionStorage.getItem("uaf_admin_token") || window.__uafAdminSession?.token || "";
+    const token = session?.token || localStorage.getItem("uaf_admin_token") || sessionStorage.getItem("uaf_admin_token") || window.__uafAdminSession?.token || "";
     const res = await callApi("listStories", { token });
     if (!res || res.ok !== true || !Array.isArray(res.stories)) {
       flash("Could not load stories from the database: " + ((res && res.error) || "no response"), "error");
@@ -788,7 +788,7 @@
         if (idx >= 0) {
           btn.disabled = true;
           try {
-            const token = session?.token || sessionStorage.getItem("uaf_admin_token") || window.__uafAdminSession?.token || "";
+            const token = session?.token || localStorage.getItem("uaf_admin_token") || sessionStorage.getItem("uaf_admin_token") || window.__uafAdminSession?.token || "";
             const res = await callApi("updateStoryStatus", { token, id, storyId: id, status: newStatus });
             if (res && res.ok === false) {
               flash(res.error || "Failed to update story status on server.", "error");
@@ -815,7 +815,7 @@
           btn.disabled = true;
           btn.textContent = "...";
           try {
-            const token = session?.token || sessionStorage.getItem("uaf_admin_token") || window.__uafAdminSession?.token || "";
+            const token = session?.token || localStorage.getItem("uaf_admin_token") || sessionStorage.getItem("uaf_admin_token") || window.__uafAdminSession?.token || "";
             const res = await callApi("deleteStory", {
               token: token,
               id: target.storyId || target.id || id,

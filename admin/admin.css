@@ -1903,3 +1903,146 @@ body.admin-app-body {
   .uaf-summary-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 
+/* =========================================================
+   REPORT BY PHASES + FILE / EVIDENCE UPLOAD CONTROLS (v35)
+   ========================================================= */
+.phase-pill-strip {
+  display: flex;
+  gap: 10px;
+  overflow-x: auto;
+  padding-bottom: 4px;
+  -webkit-overflow-scrolling: touch;
+}
+.phase-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  background: var(--surface-alt);
+  border: 1.5px solid var(--border);
+  border-radius: 12px;
+  padding: 10px 14px;
+  cursor: pointer;
+  text-align: left;
+  min-width: 195px;
+  flex-shrink: 0;
+  transition: all var(--transition);
+}
+.phase-pill:hover {
+  border-color: var(--uaf-navy-700);
+  background: var(--uaf-navy-050);
+}
+.phase-pill.is-active {
+  background: var(--uaf-navy-800);
+  border-color: var(--uaf-navy-800);
+  color: #FFFFFF;
+  box-shadow: 0 6px 16px rgba(0, 33, 105, 0.22);
+}
+.phase-pill__num {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: #DCEBFF;
+  color: #0D2345;
+  font-size: 12.5px;
+  font-weight: 800;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+.phase-pill.is-active .phase-pill__num {
+  background: #FFFFFF;
+  color: var(--uaf-navy-800);
+}
+.phase-pill__text {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+.phase-pill__name {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--ink-900);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 190px;
+}
+.phase-pill.is-active .phase-pill__name {
+  color: #FFFFFF;
+}
+
+.uaf-upload-box {
+  background: #F4F8FF;
+  border: 1.5px dashed #93C5FD;
+  border-radius: 12px;
+  padding: 14px 16px;
+}
+.uaf-exp-ev-bar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px dashed var(--border-strong);
+}
+.uaf-chip-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+}
+.uaf-file-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: #FFFFFF;
+  border: 1px solid #BFDBFE;
+  color: #0D2345;
+  border-radius: 99px;
+  padding: 4px 8px 4px 11px;
+  font-size: 12px;
+  font-weight: 600;
+  max-width: 100%;
+}
+.uaf-file-chip small {
+  color: var(--ink-500);
+  font-weight: 500;
+}
+.uaf-file-chip__rm {
+  background: #FEE2E2;
+  color: #B91C1C;
+  border: none;
+  border-radius: 50%;
+  width: 18px;
+  height: 18px;
+  line-height: 1;
+  font-size: 13px;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+}
+.uaf-file-chip__rm:hover {
+  background: #FCA5A5;
+}
+.phase-actions-bar {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  padding-top: 12px;
+  border-top: 1px solid var(--border);
+}
+@media (max-width: 540px) {
+  .phase-actions-bar {
+    flex-direction: column-reverse;
+  }
+  .phase-actions-bar .btn {
+    width: 100%;
+  }
+}
+

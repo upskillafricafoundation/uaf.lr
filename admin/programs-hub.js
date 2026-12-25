@@ -27,6 +27,8 @@
     canManage: false, canImpact: false, meUserId: "", meEmail: "",
     filter: "all", search: "",
     selected: null, detailTab: "overview",
+    activePhaseKey: "",
+    phaseState: {}, // keyed by `${programId}::${phaseKey}` -> { reportId, reportFile, phaseEvidence, expEvidence: { [eid]: [] } }
     form: null, expDraft: [], phaseDraft: [],
     msg: ""
   };
@@ -555,39 +557,215 @@
       </div>`;
   }
 
-  /* ---- ACTUAL RESULTS SUBMISSION FORM (Against Set Expectations) ---- */
+  /* ---- ACTUAL RESULTS REPORT BY PHASES (Save Draft + Submit per Phase + File & Evidence Uploads) ---- */
+  function getProgramPhasesList(p) {
+    const raw = Array.isArray(p.phases) ? p.phases.filter((ph) => ph && ph.name) : [];
+    if (raw.length) {
+      return raw.map((ph, idx) => ({
+        key: ph.id || ("ph_" + (idx + 1)),
+        id: ph.id || ("ph_" + (idx + 1)),
+        name: ph.name,
+        startDate: ph.startDate || "",
+        endDate: ph.endDate || "",
+        status: ph.status || "Planned",
+        deliverables: ph.deliverables || ""
+      }));
+    }
+    return [{
+      key: "overall",
+      id: "overall",
+      name: "Overall Program Report",
+      startDate: p.startDate || "",
+      endDate: p.endDate || "",
+      status: p.projectStatus || "Active",
+      deliverables: p.expectedOutcome || ""
+    }];
+  }
+
+  function findLatestReportForPhase(p, phase) {
+    const matches = S.reports.filter((r) => {
+      if (r.programId !== p.id) return false;
+      if (r.phaseId && phase.id && r.phaseId === phase.id) return true;
+      if (r.phase && phase.name && r.phase.toLowerCase() === phase.name.toLowerCase()) return true;
+      if (!r.phase && phase.key === "overall") return true;
+      return false;
+    });
+    if (!matches.length) return null;
+    // Prefer DRAFT or REVISION_NEEDED first so user can continue editing effortlessly
+    const draft = matches.find((r) => r.status === "DRAFT" || r.status === "REVISION_NEEDED");
+    return draft || matches[0];
+  }
+
+  function fmtBytes(n) {
+    const b = Number(n) || 0;
+    if (!b) return "";
+    if (b < 1024) return b + " B";
+    if (b < 1048576) return (b / 1024).toFixed(1) + " KB";
+    return (b / 1048576).toFixed(2) + " MB";
+  }
+
+  function ensurePhaseUploadState(p, phase, existing) {
+    const skey = `${p.id}::${phase.key}`;
+    if (!S.phaseState[skey]) {
+      const expEvidence = {};
+      if (existing && Array.isArray(existing.results)) {
+        existing.results.forEach((r) => {
+          if (r.expectationId && Array.isArray(r.evidenceFiles) && r.evidenceFiles.length) {
+            expEvidence[r.expectationId] = r.evidenceFiles.slice();
+          }
+        });
+      }
+      S.phaseState[skey] = {
+        reportId: (existing && (existing.status === "DRAFT" || existing.status === "REVISION_NEEDED")) ? existing.reportId : "",
+        reportFile: (existing && existing.reportFileId) ? {
+          driveFileId: existing.reportFileId,
+          driveUrl: existing.reportFileUrl || "",
+          fileName: existing.reportFileName || "report_file",
+          mimeType: existing.reportFileMime || "application/octet-stream"
+        } : null,
+        phaseEvidence: (existing && Array.isArray(existing.evidenceFiles)) ? existing.evidenceFiles.slice() : [],
+        expEvidence
+      };
+    }
+    return S.phaseState[skey];
+  }
+
+  function fileChipHtml(f, removeAttr, idx) {
+    const sizeTxt = f.sizeBytes ? ` (${fmtBytes(f.sizeBytes)})` : "";
+    const linkStart = f.driveUrl ? `<a href="${esc(f.driveUrl)}" target="_blank" rel="noopener" style="color:inherit;text-decoration:underline;">` : "<span>";
+    const linkEnd = f.driveUrl ? "</a>" : "</span>";
+    return `<span class="uaf-file-chip">
+      📎 ${linkStart}${esc(f.fileName || "file")}${linkEnd}<small>${esc(sizeTxt)}</small>
+      <button type="button" class="uaf-file-chip__rm" ${removeAttr}="${idx}" title="Remove attachment" aria-label="Remove">&times;</button>
+    </span>`;
+  }
+
+  async function uploadSelectedFile(file, opts) {
+    if (file.size > 10 * 1024 * 1024) {
+      return { ok: false, error: `"${file.name}" is larger than 10 MB.` };
+    }
+    const base64Data = await T.fileToBase64(file);
+    return callApi("uploadReportAttachment", Object.assign({
+      token: session.token,
+      fileName: file.name,
+      mimeType: file.type || "application/octet-stream",
+      base64Data
+    }, opts));
+  }
+
   function renderSubmitForm(p) {
+    const phases = getProgramPhasesList(p);
+    if (!S.activePhaseKey || !phases.some((ph) => ph.key === S.activePhaseKey)) {
+      // Pick first phase with a draft, else first unsubmitted phase, else first phase
+      const withDraft = phases.find((ph) => {
+        const ex = findLatestReportForPhase(p, ph);
+        return ex && (ex.status === "DRAFT" || ex.status === "REVISION_NEEDED");
+      });
+      const unsub = phases.find((ph) => !findLatestReportForPhase(p, ph));
+      S.activePhaseKey = (withDraft || unsub || phases[0]).key;
+    }
+
+    const activePhase = phases.find((ph) => ph.key === S.activePhaseKey) || phases[0];
+    const existing = findLatestReportForPhase(p, activePhase);
+    const upState = ensurePhaseUploadState(p, activePhase, existing);
+
     const exps = (p.expectations && p.expectations.length)
       ? p.expectations
       : [{ id: "exp_general", title: "Overall Program Expectation", metric: "Outcome achieved", targetValue: p.targetSummary || "Complete", unit: "" }];
-    const phaseOpts = ['<option value="">— Select Phase —</option>'].concat(
-      (p.phases || []).map((ph) => `<option>${esc(ph.name)}</option>`)
-    ).join("");
+
+    const resultMap = {};
+    if (existing && Array.isArray(existing.results)) {
+      existing.results.forEach((r) => {
+        if (r.expectationId) resultMap[r.expectationId] = r;
+        else if (r.title) resultMap[r.title] = r;
+      });
+    }
+
+    const completedCount = phases.filter((ph) => {
+      const ex = findLatestReportForPhase(p, ph);
+      return ex && (ex.status === "SUBMITTED" || ex.status === "APPROVED" || ex.status === "REVIEWED");
+    }).length;
+
+    const phasePillsHtml = phases.map((ph, idx) => {
+      const ex = findLatestReportForPhase(p, ph);
+      const stLabel = ex ? ex.status.replace(/_/g, " ") : "Not Started";
+      const stKind = ex ? statusKind(ex.status) : "grey";
+      const isAct = ph.key === activePhase.key;
+      return `
+        <button type="button" class="phase-pill ${isAct ? "is-active" : ""}" data-phase-key="${esc(ph.key)}">
+          <span class="phase-pill__num">${idx + 1}</span>
+          <span class="phase-pill__text">
+            <span class="phase-pill__name">${esc(ph.name)}</span>
+            <span class="phase-pill__status">${badge(stLabel, stKind)}</span>
+          </span>
+        </button>`;
+    }).join("");
 
     $("#pd-body").innerHTML = `
-      <div class="admin-card" style="border-top:4px solid var(--uaf-red-600);">
-        <h3 style="margin:0 0 6px;color:var(--uaf-navy-800);">Actual Results Report Form</h3>
-        <p class="admin-muted" style="margin:0 0 16px;">Record actual results directly against the expectations set for <strong>${esc(p.title)}</strong>. Submitting saves the report to the system database AND automatically generates a PDF archived in the Admin <strong>Files &amp; Reports</strong> list.</p>
+      <div class="admin-card" style="margin-bottom:14px;">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px;">
+          <div>
+            <h3 style="margin:0;color:var(--uaf-navy-800);">Report by Phases</h3>
+            <p class="admin-muted" style="margin:3px 0 0;">Select a phase below to record results, upload a report file or evidence files, <strong>Save Draft</strong> anytime, and <strong>Submit Phase Report</strong> when ready.</p>
+          </div>
+          ${badge(`${completedCount} / ${phases.length} phase(s) submitted`, completedCount === phases.length ? "green" : "blue")}
+        </div>
+        <div class="phase-pill-strip">${phasePillsHtml}</div>
+      </div>
+
+      <div class="admin-card phase-report-card" style="border-top:4px solid var(--uaf-red-600);">
+        <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap;margin-bottom:14px;">
+          <div>
+            <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+              <h3 style="margin:0;color:var(--uaf-navy-800);">${esc(activePhase.name)}</h3>
+              ${existing ? badge(existing.status.replace(/_/g, " "), statusKind(existing.status)) : badge("New Phase Report", "grey")}
+            </div>
+            <div class="admin-muted" style="font-size:12px;margin-top:4px;">
+              ${activePhase.startDate || activePhase.endDate ? `Schedule: <strong>${esc(fmtDate(activePhase.startDate) || "—")}</strong> to <strong>${esc(fmtDate(activePhase.endDate) || "—")}</strong> · ` : ""}
+              ${activePhase.deliverables ? `Deliverables: ${esc(activePhase.deliverables)}` : ""}
+            </div>
+            ${existing && existing.status === "DRAFT" ? `<div class="admin-muted" style="font-size:11.5px;margin-top:4px;color:var(--amber-600);">Editing saved draft (${esc(existing.reportId)}) — last updated ${esc(fmtDateTime(existing.updatedAt || existing.createdAt))}.</div>` : ""}
+            ${existing && existing.status === "REVISION_NEEDED" && existing.reviewerNotes ? `<div class="admin-error" style="margin-top:8px;margin-bottom:0;"><strong>Revision requested (${esc(existing.reviewedBy)}):</strong> ${esc(existing.reviewerNotes)}</div>` : ""}
+          </div>
+        </div>
 
         <div class="form-row-3">
-          ${field("sr-date", "Report Date", new Date().toISOString().slice(0, 10), "date")}
-          ${field("sr-period", "Reporting Period (e.g. Month 1 / Q1 2026)", "")}
-          <div class="form-field"><label for="sr-phase">Project Phase</label><select id="sr-phase">${phaseOpts}</select></div>
+          ${field("sr-date", "Report Date", (existing && existing.reportDate) || new Date().toISOString().slice(0, 10), "date")}
+          ${field("sr-period", "Reporting Period (e.g. Month 1 / Q1 2026)", (existing && existing.reportingPeriod) || "")}
+          <div class="form-field"><label for="sr-overall">Phase Status</label>
+            <select id="sr-overall">${PROJ_STATUSES.map((s) => `<option ${((existing && existing.overallStatus) || "In Progress") === s ? "selected" : ""}>${s}</option>`).join("")}</select></div>
         </div>
-        <div class="form-row-4 form-row-2">
-          ${field("sr-location", "Location / Community", p.location || "")}
-          <div class="form-field"><label for="sr-overall">Overall Status</label>
-            <select id="sr-overall">${PROJ_STATUSES.map((s) => `<option ${s === "Submitted" ? "selected" : ""}>${s}</option>`).join("")}</select></div>
-        </div>
-        <div class="form-row-2">
-          ${field("sr-female", "Females Reached", "0", "number", 'min="0"')}
-          ${field("sr-male", "Males Reached", "0", "number", 'min="0"')}
+        <div class="form-row-3">
+          ${field("sr-location", "Location / Community", (existing && existing.location) || p.location || "")}
+          ${field("sr-female", "Females Reached", existing ? String(existing.femaleReached) : "0", "number", 'min="0"')}
+          ${field("sr-male", "Males Reached", existing ? String(existing.maleReached) : "0", "number", 'min="0"')}
         </div>
 
-        <h4 style="margin:18px 0 10px;font-size:12px;text-transform:uppercase;letter-spacing:.06em;color:var(--uaf-navy-800);">Record Actual Results Against Set Expectations</h4>
+        <!-- Upload File as Report -->
+        <div class="uaf-upload-box" style="margin:14px 0 18px;">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;">
+            <div>
+              <strong style="font-size:13.5px;color:var(--uaf-navy-800);">📄 Upload File as Phase Report (Optional)</strong>
+              <div class="admin-muted" style="font-size:12px;">Upload a prepared report file (PDF, Word, Excel, CSV, or image — max 10 MB) as this phase's report document. You can upload a file instead of or alongside the form below.</div>
+            </div>
+            <label class="btn btn--outline btn--sm" style="cursor:pointer;margin:0;">
+              Choose Report File
+              <input type="file" id="sr-report-file" accept=".pdf,.doc,.docx,.xls,.xlsx,.csv,.ppt,.pptx,.png,.jpg,.jpeg,.webp" style="display:none;" />
+            </label>
+          </div>
+          <div id="sr-report-file-status" class="admin-muted" style="font-size:12px;margin-top:8px;">
+            ${upState.reportFile ? fileChipHtml(upState.reportFile, "data-rm-rfile", "0") : "No report file uploaded for this phase yet."}
+          </div>
+        </div>
+
+        <h4 style="margin:18px 0 10px;font-size:12px;text-transform:uppercase;letter-spacing:.06em;color:var(--uaf-navy-800);">Record Actual Results &amp; Evidence Against Set Expectations</h4>
         <div id="sr-exp-rows">
-          ${exps.map((e, i) => `
-            <div class="expect-report-card" data-srexp="${i}" data-eid="${esc(e.id || "exp_" + i)}" data-title="${esc(e.title)}" data-metric="${esc(e.metric || "")}" data-target="${esc(e.targetValue || "")}" data-unit="${esc(e.unit || "")}">
+          ${exps.map((e, i) => {
+            const eid = e.id || ("exp_" + i);
+            const prev = resultMap[eid] || resultMap[e.title] || {};
+            const evFiles = upState.expEvidence[eid] || [];
+            return `
+            <div class="expect-report-card" data-srexp="${i}" data-eid="${esc(eid)}" data-title="${esc(e.title)}" data-metric="${esc(e.metric || "")}" data-target="${esc(e.targetValue || "")}" data-unit="${esc(e.unit || "")}">
               <div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:10px;">
                 <div>
                   <strong style="font-size:14px;color:var(--uaf-navy-800);">${i + 1}. ${esc(e.title)}</strong>
@@ -596,66 +774,242 @@
                 <div>${badge("Expected: " + ([e.targetValue, e.unit].filter(Boolean).join(" ") || "N/A"), "blue")}</div>
               </div>
               <div class="form-row-3">
-                <div class="form-field" style="margin:0;"><label>Actual Result *</label>
-                  <input type="text" class="sr-actual" placeholder="Enter actual figure / result achieved" /></div>
+                <div class="form-field" style="margin:0;"><label>Actual Result</label>
+                  <input type="text" class="sr-actual" value="${esc(prev.actualValue || "")}" placeholder="Enter actual result achieved" /></div>
                 <div class="form-field" style="margin:0;"><label>Achievement Status</label>
-                  <select class="sr-status">${ACH_STATUSES.map((s) => `<option>${s}</option>`).join("")}</select></div>
-                <div class="form-field" style="margin:0;"><label>Evidence / Notes</label>
-                  <input type="text" class="sr-notes" placeholder="Brief notes or variance reason" /></div>
+                  <select class="sr-status">${ACH_STATUSES.map((s) => `<option ${(prev.achievedStatus || "In Progress") === s ? "selected" : ""}>${s}</option>`).join("")}</select></div>
+                <div class="form-field" style="margin:0;"><label>Evidence Notes / Remarks</label>
+                  <input type="text" class="sr-notes" value="${esc(prev.notes || "")}" placeholder="Brief notes or variance reason" /></div>
               </div>
-            </div>`).join("")}
+              <div class="uaf-exp-ev-bar">
+                <label class="btn btn--outline btn--sm" style="cursor:pointer;margin:0;padding:4px 10px;font-size:11.5px;">
+                  📎 Upload Evidence
+                  <input type="file" class="sr-exp-ev-input" data-eid="${esc(eid)}" data-etitle="${esc(e.title)}" multiple accept=".pdf,.doc,.docx,.xls,.xlsx,.csv,.png,.jpg,.jpeg,.webp" style="display:none;" />
+                </label>
+                <div class="uaf-chip-list" data-ev-list="${esc(eid)}">
+                  ${evFiles.map((ef, j) => fileChipHtml(ef, `data-rm-expev="${esc(eid)}" data-idx`, j)).join("")}
+                </div>
+              </div>
+            </div>`;
+          }).join("")}
         </div>
 
-        ${area("sr-summary", "Executive Summary / Highlights", "", 3)}
-        <div class="form-row-2">
-          ${area("sr-challenges", "Challenges Encountered", "", 3)}
-          ${area("sr-lessons", "Lessons Learned", "", 3)}
+        <!-- Phase-Level Supporting Evidence Upload -->
+        <div class="uaf-upload-box" style="margin:14px 0 18px;">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;">
+            <div>
+              <strong style="font-size:13.5px;color:var(--uaf-navy-800);">📎 Phase Supporting Evidence Files (Optional)</strong>
+              <div class="admin-muted" style="font-size:12px;">Upload attendance sheets, photos, receipts, signed forms, or additional evidence (max 10 MB per file).</div>
+            </div>
+            <label class="btn btn--outline btn--sm" style="cursor:pointer;margin:0;">
+              + Add Evidence File(s)
+              <input type="file" id="sr-phase-ev-input" multiple accept=".pdf,.doc,.docx,.xls,.xlsx,.csv,.png,.jpg,.jpeg,.webp" style="display:none;" />
+            </label>
+          </div>
+          <div id="sr-phase-ev-list" class="uaf-chip-list" style="margin-top:8px;">
+            ${upState.phaseEvidence.length ? upState.phaseEvidence.map((ef, j) => fileChipHtml(ef, "data-rm-phev", j)).join("") : '<span class="admin-muted" style="font-size:12px;">No general evidence files attached yet.</span>'}
+          </div>
         </div>
-        ${area("sr-next", "Recommended Next Steps", "", 2)}
+
+        ${area("sr-summary", "Phase Executive Summary / Highlights", (existing && existing.summaryNotes) || "", 3)}
+        <div class="form-row-2">
+          ${area("sr-challenges", "Challenges Encountered", (existing && existing.challenges) || "", 3)}
+          ${area("sr-lessons", "Lessons Learned", (existing && existing.lessonsLearned) || "", 3)}
+        </div>
+        ${area("sr-next", "Recommended Next Steps", (existing && existing.nextSteps) || "", 2)}
 
         <label style="display:flex;gap:8px;align-items:center;font-size:13px;margin:8px 0 14px;">
-          <input type="checkbox" id="sr-mark" checked /> Mark program status as <strong>Submitted</strong> upon submission
+          <input type="checkbox" id="sr-mark" /> Mark entire program status as <strong>Submitted</strong> when submitting this phase
         </label>
 
         <div id="sr-error" class="admin-error is-hidden"></div>
-        <div style="display:flex;gap:10px;flex-wrap:wrap;">
-          <button type="button" id="sr-submit" class="btn btn--primary">Submit Report &amp; Save PDF to Admin Files</button>
+        <div class="phase-actions-bar">
+          <button type="button" id="sr-save-draft" class="btn btn--outline">💾 Save Draft (${esc(activePhase.name)})</button>
+          <button type="button" id="sr-submit" class="btn btn--primary">✓ Submit Phase Report &amp; Save PDF</button>
         </div>
       </div>`;
 
-    $("#sr-submit").addEventListener("click", async (ev) => {
-      const btn = ev.target;
+    // Wire phase switcher
+    root.querySelectorAll("[data-phase-key]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        S.activePhaseKey = btn.dataset.phaseKey;
+        renderSubmitForm(p);
+      });
+    });
+
+    // Wire remove buttons helper
+    function wireChipRemovers() {
+      root.querySelectorAll("[data-rm-rfile]").forEach((b) => {
+        b.addEventListener("click", () => {
+          upState.reportFile = null;
+          $("#sr-report-file-status").innerHTML = "No report file uploaded for this phase yet.";
+        });
+      });
+      root.querySelectorAll("[data-rm-phev]").forEach((b) => {
+        b.addEventListener("click", () => {
+          upState.phaseEvidence.splice(Number(b.dataset.rmPhev), 1);
+          $("#sr-phase-ev-list").innerHTML = upState.phaseEvidence.length
+            ? upState.phaseEvidence.map((ef, j) => fileChipHtml(ef, "data-rm-phev", j)).join("")
+            : '<span class="admin-muted" style="font-size:12px;">No general evidence files attached yet.</span>';
+          wireChipRemovers();
+        });
+      });
+      root.querySelectorAll("[data-rm-expev]").forEach((b) => {
+        b.addEventListener("click", () => {
+          const eid = b.dataset.rmExpev;
+          const idx = Number(b.dataset.idx);
+          if (upState.expEvidence[eid]) {
+            upState.expEvidence[eid].splice(idx, 1);
+            const box = root.querySelector(`[data-ev-list="${eid}"]`);
+            if (box) box.innerHTML = upState.expEvidence[eid].map((ef, j) => fileChipHtml(ef, `data-rm-expev="${esc(eid)}" data-idx`, j)).join("");
+            wireChipRemovers();
+          }
+        });
+      });
+    }
+    wireChipRemovers();
+
+    // Wire Upload File as Report
+    const rfInput = $("#sr-report-file");
+    if (rfInput) {
+      rfInput.addEventListener("change", async (e) => {
+        const file = e.target.files[0];
+        if (!file) return;
+        const stEl = $("#sr-report-file-status");
+        stEl.innerHTML = `<span class="admin-muted">Uploading "${esc(file.name)}" to Drive…</span>`;
+        try {
+          const res = await uploadSelectedFile(file, {
+            programId: p.id, kind: "report", phase: activePhase.name, reportId: upState.reportId || ""
+          });
+          if (!res.ok) {
+            stEl.innerHTML = `<span style="color:var(--red-700);font-weight:600;">${esc(res.error || "Upload failed.")}</span>`;
+            return;
+          }
+          upState.reportFile = res.file;
+          stEl.innerHTML = fileChipHtml(res.file, "data-rm-rfile", "0");
+          wireChipRemovers();
+          toast("Report file uploaded & saved to Admin Files.", "success");
+        } catch (err) {
+          stEl.innerHTML = '<span style="color:var(--red-700);">Could not upload report file.</span>';
+        }
+        rfInput.value = "";
+      });
+    }
+
+    // Wire Per-Expectation Evidence Uploads
+    root.querySelectorAll(".sr-exp-ev-input").forEach((inp) => {
+      inp.addEventListener("change", async (e) => {
+        const files = Array.from(e.target.files || []);
+        if (!files.length) return;
+        const eid = inp.dataset.eid;
+        const etitle = inp.dataset.etitle;
+        if (!upState.expEvidence[eid]) upState.expEvidence[eid] = [];
+        const box = root.querySelector(`[data-ev-list="${eid}"]`);
+        for (const file of files) {
+          const holder = document.createElement("span");
+          holder.className = "admin-muted";
+          holder.style.fontSize = "11.5px";
+          holder.textContent = `Uploading ${file.name}…`;
+          if (box) box.appendChild(holder);
+          try {
+            const res = await uploadSelectedFile(file, {
+              programId: p.id, kind: "evidence", phase: activePhase.name,
+              expectationId: eid, expectationTitle: etitle, reportId: upState.reportId || ""
+            });
+            holder.remove();
+            if (res.ok) {
+              upState.expEvidence[eid].push(res.file);
+              toast(`Evidence uploaded: ${file.name}`, "success");
+            } else {
+              toast(res.error || `Failed to upload ${file.name}`, "error");
+            }
+          } catch (_) {
+            holder.remove();
+            toast(`Failed to upload ${file.name}`, "error");
+          }
+        }
+        if (box) box.innerHTML = upState.expEvidence[eid].map((ef, j) => fileChipHtml(ef, `data-rm-expev="${esc(eid)}" data-idx`, j)).join("");
+        wireChipRemovers();
+        inp.value = "";
+      });
+    });
+
+    // Wire Phase-Level Supporting Evidence Upload
+    const peInput = $("#sr-phase-ev-input");
+    if (peInput) {
+      peInput.addEventListener("change", async (e) => {
+        const files = Array.from(e.target.files || []);
+        if (!files.length) return;
+        const listEl = $("#sr-phase-ev-list");
+        listEl.insertAdjacentHTML("beforeend", '<span class="admin-muted" id="pe-uploading" style="font-size:12px;">Uploading evidence…</span>');
+        for (const file of files) {
+          try {
+            const res = await uploadSelectedFile(file, {
+              programId: p.id, kind: "evidence", phase: activePhase.name, reportId: upState.reportId || ""
+            });
+            if (res.ok) {
+              upState.phaseEvidence.push(res.file);
+              toast(`Evidence uploaded: ${file.name}`, "success");
+            } else {
+              toast(res.error || `Failed to upload ${file.name}`, "error");
+            }
+          } catch (_) {
+            toast(`Failed to upload ${file.name}`, "error");
+          }
+        }
+        listEl.innerHTML = upState.phaseEvidence.length
+          ? upState.phaseEvidence.map((ef, j) => fileChipHtml(ef, "data-rm-phev", j)).join("")
+          : '<span class="admin-muted" style="font-size:12px;">No general evidence files attached yet.</span>';
+        wireChipRemovers();
+        peInput.value = "";
+      });
+    }
+
+    // Shared save / submit handler for the active phase
+    async function savePhaseReport(saveAsDraft) {
       const err = $("#sr-error"); err.classList.add("is-hidden");
+      const draftBtn = $("#sr-save-draft");
+      const submitBtn = $("#sr-submit");
+
       const results = [];
-      let missing = false;
+      let anyActual = false;
       root.querySelectorAll("[data-srexp]").forEach((card) => {
+        const eid = card.dataset.eid;
         const actual = card.querySelector(".sr-actual").value.trim();
-        if (!actual) missing = true;
+        if (actual) anyActual = true;
         results.push({
-          expectationId: card.dataset.eid,
+          expectationId: eid,
           title: card.dataset.title,
           metric: card.dataset.metric,
           targetValue: card.dataset.target,
           unit: card.dataset.unit,
           actualValue: actual,
           achievedStatus: card.querySelector(".sr-status").value,
-          notes: card.querySelector(".sr-notes").value.trim()
+          notes: card.querySelector(".sr-notes").value.trim(),
+          evidenceFiles: upState.expEvidence[eid] || []
         });
       });
-      if (missing) {
-        err.textContent = "Please enter an Actual Result for every expectation row before submitting.";
+
+      // On final submit, require EITHER an uploaded report file OR actual results entered
+      if (!saveAsDraft && !upState.reportFile && !anyActual) {
+        err.textContent = "Please either enter at least one Actual Result OR upload a Report File before submitting this phase.";
         err.classList.remove("is-hidden");
         return;
       }
 
-      btn.disabled = true; btn.textContent = "Submitting & Generating PDF…";
+      draftBtn.disabled = true; submitBtn.disabled = true;
+      if (saveAsDraft) draftBtn.textContent = "Saving Draft…";
+      else submitBtn.textContent = "Submitting & Generating PDF…";
+
       try {
-        const r = await callApi("submitProgramReport", {
+        const r = await callApi(saveAsDraft ? "saveProgramReportDraft" : "submitProgramReport", {
           token: session.token,
           programId: p.id,
+          reportId: upState.reportId || "",
+          phaseId: activePhase.id,
+          phase: activePhase.name,
           reportDate: $("#sr-date").value,
           reportingPeriod: $("#sr-period").value,
-          phase: $("#sr-phase").value,
           location: $("#sr-location").value,
           overallStatus: $("#sr-overall").value,
           femaleReached: $("#sr-female").value,
@@ -664,82 +1018,150 @@
           challenges: $("#sr-challenges").value,
           lessonsLearned: $("#sr-lessons").value,
           nextSteps: $("#sr-next").value,
-          markProgramSubmitted: $("#sr-mark").checked,
+          markProgramSubmitted: !saveAsDraft && $("#sr-mark").checked,
+          saveAsDraft,
+          reportFile: upState.reportFile || null,
+          evidenceFiles: upState.phaseEvidence || [],
           results
         });
+
         if (!r.ok) {
-          err.textContent = r.error || "Failed to submit report.";
+          err.textContent = r.error || (saveAsDraft ? "Could not save draft." : "Failed to submit report.");
           err.classList.remove("is-hidden");
-          btn.disabled = false; btn.textContent = "Submit Report & Save PDF to Admin Files";
+          draftBtn.disabled = false; submitBtn.disabled = false;
+          draftBtn.textContent = `💾 Save Draft (${activePhase.name})`;
+          submitBtn.textContent = "✓ Submit Phase Report & Save PDF";
           return;
         }
-        if (r.base64 && r.fileName) {
-          T.downloadBase64(r.base64, r.fileName, "application/pdf");
+
+        if (saveAsDraft) {
+          upState.reportId = r.reportId || upState.reportId;
+          toast(`Draft saved for ${activePhase.name}.`, "success");
+          S.msg = `Draft saved for "${activePhase.name}" in the database. You can continue anytime or switch to another phase.`;
+          S.detailTab = "submit";
+          render(root, session);
+        } else {
+          // Clear draft state for this phase after successful final submission
+          delete S.phaseState[`${p.id}::${activePhase.key}`];
+          if (r.base64 && r.fileName) T.downloadBase64(r.base64, r.fileName, "application/pdf");
+          toast(r.pdfGenerated ? `Phase report submitted & PDF archived!` : `Phase report submitted to database.`, "success");
+          S.msg = r.pdfGenerated
+            ? `"${activePhase.name}" report submitted! PDF "${r.fileName}" has been archived in Files & Reports and downloaded.`
+            : `"${activePhase.name}" report submitted to the database.`;
+          S.detailTab = "reports";
+          render(root, session);
         }
-        toast(r.pdfGenerated ? "Report saved to database & PDF archived in Admin Files!" : "Report saved to database.", "success");
-        S.msg = r.pdfGenerated
-          ? `Report submitted successfully! PDF "${r.fileName}" has been archived in Files & Reports and downloaded.`
-          : "Report submitted to the database.";
-        S.detailTab = "reports";
-        render(root, session);
       } catch (e) {
         err.textContent = "Could not reach server. Please try again.";
         err.classList.remove("is-hidden");
-        btn.disabled = false; btn.textContent = "Submit Report & Save PDF to Admin Files";
+        draftBtn.disabled = false; submitBtn.disabled = false;
+        draftBtn.textContent = `💾 Save Draft (${activePhase.name})`;
+        submitBtn.textContent = "✓ Submit Phase Report & Save PDF";
       }
-    });
+    }
+
+    $("#sr-save-draft").addEventListener("click", () => savePhaseReport(true));
+    $("#sr-submit").addEventListener("click", () => savePhaseReport(false));
   }
 
-  /* ---- SUBMITTED REPORTS LIST ---- */
+  /* ---- SUBMITTED REPORTS & DRAFTS LIST ---- */
   function renderReportsTab(p, progReports) {
     if (!progReports.length) {
-      $("#pd-body").innerHTML = '<div class="admin-card"><p class="admin-muted">No actual results reports have been submitted for this program yet.</p></div>';
+      $("#pd-body").innerHTML = '<div class="admin-card"><p class="admin-muted">No phase drafts or reports have been saved for this program yet.</p></div>';
       return;
     }
-    $("#pd-body").innerHTML = progReports.map((r) => `
-      <div class="admin-card" style="margin-bottom:14px;">
+
+    const canEditReport = S.canManage || isAssignedToMe(p) || can(session, "SUBMIT_PROGRAM_REPORT");
+
+    const fileBtn = (driveId, fileName, label, isPrimary) =>
+      `<button type="button" class="btn ${isPrimary ? "btn--primary" : "btn--outline"} btn--sm" data-dl-file="${esc(driveId)}" data-dl-name="${esc(fileName || "file")}">${label}</button>`;
+
+    $("#pd-body").innerHTML = progReports.map((r) => {
+      const expEvidence = [];
+      (r.results || []).forEach((it) => {
+        (it.evidenceFiles || []).forEach((ef) => expEvidence.push(Object.assign({}, ef, { _for: it.title })));
+      });
+      const allEv = (r.evidenceFiles || []).concat(expEvidence);
+
+      return `
+      <div class="admin-card" style="margin-bottom:14px;${r.status === "DRAFT" ? "border-left:4px solid var(--amber-600);" : ""}">
         <div style="display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:flex-start;margin-bottom:10px;">
           <div>
-            <strong style="font-size:15px;color:var(--uaf-navy-800);">${esc(r.reportingPeriod || "Results Report")} — ${esc(fmtDate(r.reportDate))}</strong>
+            <strong style="font-size:15px;color:var(--uaf-navy-800);">${esc(r.phase || "Overall Report")} ${r.reportingPeriod ? `· ${esc(r.reportingPeriod)}` : ""} — ${esc(fmtDate(r.reportDate))}</strong>
             <div class="admin-muted" style="font-size:12px;margin-top:2px;">
-              Submitted by <strong>${esc(r.submittedByName)}</strong> (${esc(r.submittedByEmail)}) · Phase: ${esc(r.phase || "—")} · Reached: <strong>${r.maleReached + r.femaleReached}</strong> (F: ${r.femaleReached} / M: ${r.maleReached})
+              By <strong>${esc(r.submittedByName)}</strong> (${esc(r.submittedByEmail)}) · Reached: <strong>${r.maleReached + r.femaleReached}</strong> (F: ${r.femaleReached} / M: ${r.maleReached})
             </div>
           </div>
           <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
-            ${badge(r.status, statusKind(r.status))}
-            ${r.pdfFileId ? `<button type="button" class="btn btn--primary btn--sm" data-dl-file="${esc(r.pdfFileId)}" data-dl-name="${esc(r.pdfFileName || "report.pdf")}">⬇ Download PDF</button>` : ""}
+            ${badge(r.status.replace(/_/g, " "), statusKind(r.status))}
+            ${canEditReport && (r.status === "DRAFT" || r.status === "REVISION_NEEDED") ? `<button type="button" class="btn btn--outline btn--sm" data-edit-phase="${esc(r.phaseId || "")}" data-edit-pname="${esc(r.phase || "")}">✎ ${r.status === "DRAFT" ? "Continue Draft" : "Revise Phase"}</button>` : ""}
+            ${r.pdfFileId ? fileBtn(r.pdfFileId, r.pdfFileName, "⬇ System PDF", true) : ""}
+            ${r.reportFileId ? fileBtn(r.reportFileId, r.reportFileName, "📄 Uploaded Report", false) : ""}
           </div>
         </div>
+
         ${Array.isArray(r.results) && r.results.length ? `
           <div class="admin-table-wrap" style="margin-bottom:10px;"><table class="admin-table">
-            <thead><tr><th>Expectation</th><th>Expected</th><th>Actual Result</th><th>Status</th><th>Notes</th></tr></thead>
-            <tbody>${r.results.map((it) => `<tr><td><strong>${esc(it.title)}</strong></td><td>${esc([it.targetValue, it.unit].filter(Boolean).join(" ") || "—")}</td><td><strong>${esc(it.actualValue)}</strong></td><td>${badge(it.achievedStatus || "—", statusKind(it.achievedStatus))}</td><td>${esc(it.notes || "—")}</td></tr>`).join("")}</tbody>
+            <thead><tr><th>Expectation</th><th>Expected</th><th>Actual Result</th><th>Status</th><th>Notes / Evidence</th></tr></thead>
+            <tbody>${r.results.map((it) => `<tr>
+              <td><strong>${esc(it.title)}</strong></td>
+              <td>${esc([it.targetValue, it.unit].filter(Boolean).join(" ") || "—")}</td>
+              <td><strong>${esc(it.actualValue || "—")}</strong></td>
+              <td>${badge(it.achievedStatus || "—", statusKind(it.achievedStatus))}</td>
+              <td>
+                ${esc(it.notes || "")}
+                ${(it.evidenceFiles && it.evidenceFiles.length) ? `<div style="display:flex;gap:4px;flex-wrap:wrap;margin-top:4px;">${it.evidenceFiles.map((ef) => fileBtn(ef.driveFileId, ef.fileName, "📎 " + ef.fileName.slice(0, 22), false)).join("")}</div>` : (!it.notes ? "—" : "")}
+              </td>
+            </tr>`).join("")}</tbody>
           </table></div>` : ""}
+
+        ${allEv.length ? `
+          <div style="margin:8px 0;padding:10px 12px;background:var(--surface-alt);border:1px solid var(--border);border-radius:8px;">
+            <div style="font-size:11.5px;font-weight:700;text-transform:uppercase;color:var(--ink-500);margin-bottom:6px;">Attached Evidence Files (${allEv.length})</div>
+            <div style="display:flex;gap:6px;flex-wrap:wrap;">
+              ${allEv.map((ef) => fileBtn(ef.driveFileId, ef.fileName, "📎 " + (ef._for ? "[" + ef._for.slice(0, 14) + "] " : "") + ef.fileName, false)).join("")}
+            </div>
+          </div>` : ""}
+
         ${r.summaryNotes ? `<p style="font-size:13px;margin:6px 0;"><strong>Summary:</strong> ${esc(r.summaryNotes)}</p>` : ""}
         ${r.challenges ? `<p style="font-size:13px;margin:6px 0;"><strong>Challenges:</strong> ${esc(r.challenges)}</p>` : ""}
         ${r.lessonsLearned ? `<p style="font-size:13px;margin:6px 0;"><strong>Lessons Learned:</strong> ${esc(r.lessonsLearned)}</p>` : ""}
         ${r.nextSteps ? `<p style="font-size:13px;margin:6px 0;"><strong>Next Steps:</strong> ${esc(r.nextSteps)}</p>` : ""}
         ${r.reviewerNotes ? `<div style="margin-top:8px;padding:8px 12px;background:var(--uaf-navy-050);border-radius:6px;font-size:12.5px;"><strong>Admin Review (${esc(r.reviewedBy)}):</strong> ${esc(r.reviewerNotes)}</div>` : ""}
-        ${S.canManage ? `
+        ${S.canManage && r.status !== "DRAFT" ? `
           <div style="margin-top:12px;padding-top:10px;border-top:1px solid var(--border);display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
             <input type="text" placeholder="Reviewer comment (optional)" data-rv-note="${esc(r.reportId)}" style="${INPUT}flex:1;min-width:180px;padding:6px 10px;" value="${esc(r.reviewerNotes || "")}" />
             <button type="button" class="btn btn--success btn--sm" data-rv="APPROVED" data-rid="${esc(r.reportId)}">Approve</button>
             <button type="button" class="btn btn--outline btn--sm" data-rv="REVISION_NEEDED" data-rid="${esc(r.reportId)}">Request Revision</button>
           </div>` : ""}
-      </div>`).join("");
+      </div>`;
+    }).join("");
+
+    root.querySelectorAll("[data-edit-phase]").forEach((btn) => btn.addEventListener("click", () => {
+      const phases = getProgramPhasesList(p);
+      const match = phases.find((ph) =>
+        (btn.dataset.editPhase && ph.id === btn.dataset.editPhase) ||
+        (btn.dataset.editPname && ph.name.toLowerCase() === btn.dataset.editPname.toLowerCase())
+      ) || phases[0];
+      S.activePhaseKey = match.key;
+      S.detailTab = "submit";
+      delete S.phaseState[`${p.id}::${match.key}`];
+      drawDetail();
+    }));
 
     root.querySelectorAll("[data-dl-file]").forEach((btn) => btn.addEventListener("click", async () => {
+      const orig = btn.textContent;
+      btn.disabled = true; btn.textContent = "…";
       const filesRes = await callApi("listAdminFiles", { token: session.token, programId: p.id });
       const match = filesRes.ok && (filesRes.files || []).find((f) => f.driveFileId === btn.dataset.dlFile);
       if (match) {
-        btn.disabled = true;
         const d = await callApi("downloadAdminFile", { token: session.token, fileId: match.fileId });
-        btn.disabled = false;
         if (d.ok) T.downloadBase64(d.base64, d.fileName, d.mimeType);
-        else toast(d.error || "Could not download PDF.", "error");
+        else toast(d.error || "Could not download file.", "error");
       } else {
-        toast("Open Files & Reports to download this PDF.", "error");
+        toast("Open Files & Reports to download this file.", "error");
       }
+      btn.disabled = false; btn.textContent = orig;
     }));
 
     root.querySelectorAll("[data-rv]").forEach((btn) => btn.addEventListener("click", async () => {

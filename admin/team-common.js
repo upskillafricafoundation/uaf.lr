@@ -14,7 +14,11 @@
     }
     const bodyObj = Object.assign({ action }, payload || {});
     if (!bodyObj.token) {
-      const storedTok = sessionStorage.getItem("uaf_admin_token");
+      let storedTok = "";
+      try { storedTok = localStorage.getItem("uaf_admin_token") || ""; } catch (_) {}
+      if (!storedTok) {
+        try { storedTok = sessionStorage.getItem("uaf_admin_token") || ""; } catch (_) {}
+      }
       if (storedTok) bodyObj.token = storedTok;
     }
     const ctrl = (typeof AbortController !== "undefined") ? new AbortController() : null;

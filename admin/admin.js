@@ -273,6 +273,66 @@
     }
   }
 
+  /* ---------- persistent session storage (stays open until explicit Log out) ---------- */
+  const STORE_TOKEN = "uaf_admin_token";
+  const STORE_ROLE = "uaf_admin_role";
+  const STORE_PROFILE = "uaf_admin_profile";
+
+  function getStoredToken() {
+    try {
+      let tok = localStorage.getItem(STORE_TOKEN);
+      if (!tok) {
+        const legacy = sessionStorage.getItem(STORE_TOKEN);
+        if (legacy) {
+          localStorage.setItem(STORE_TOKEN, legacy);
+          const legacyRole = sessionStorage.getItem(STORE_ROLE) || "";
+          if (legacyRole) localStorage.setItem(STORE_ROLE, legacyRole);
+          tok = legacy;
+        }
+      }
+      return tok || "";
+    } catch (_) {
+      return sessionStorage.getItem(STORE_TOKEN) || "";
+    }
+  }
+
+  function getStoredProfile() {
+    try {
+      const raw = localStorage.getItem(STORE_PROFILE);
+      return raw ? JSON.parse(raw) : null;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  function saveStoredSession(session) {
+    try {
+      localStorage.setItem(STORE_TOKEN, session.token);
+      localStorage.setItem(STORE_ROLE, session.role || "");
+      localStorage.setItem(STORE_PROFILE, JSON.stringify({
+        name: session.name || "",
+        role: session.role || "",
+        permissions: session.permissions || []
+      }));
+    } catch (_) {}
+    try {
+      sessionStorage.setItem(STORE_TOKEN, session.token);
+      sessionStorage.setItem(STORE_ROLE, session.role || "");
+    } catch (_) {}
+  }
+
+  function clearStoredSession() {
+    try {
+      localStorage.removeItem(STORE_TOKEN);
+      localStorage.removeItem(STORE_ROLE);
+      localStorage.removeItem(STORE_PROFILE);
+    } catch (_) {}
+    try {
+      sessionStorage.removeItem(STORE_TOKEN);
+      sessionStorage.removeItem(STORE_ROLE);
+    } catch (_) {}
+  }
+
   function showLogin(message) {
     dashboardScreen.classList.add("is-hidden");
     loginScreen.classList.remove("is-hidden");
@@ -282,14 +342,14 @@
     }
   }
   window.__uafForceLogin = function (msg) {
-    sessionStorage.removeItem("uaf_admin_token");
-    sessionStorage.removeItem("uaf_admin_role");
+    clearStoredSession();
     window.__uafAdminSession = null;
-    showLogin(msg || "Your session expired. Please sign in again.");
+    showLogin(msg || "Your session was ended. Please sign in again.");
   };
 
-  function showDashboard(session) {
+  function showDashboard(session, skipReset) {
     window.__uafAdminSession = session;
+    saveStoredSession(session);
     const displayRole = getDisplayRole(session.role);
     const firstName = String(session.name || "Admin").trim().split(/\s+/)[0];
     const wn = document.getElementById("welcome-name");
@@ -302,21 +362,52 @@
     renderMenuGrid(session);
     loginScreen.classList.add("is-hidden");
     dashboardScreen.classList.remove("is-hidden");
-    activateModule("dashboard");
-    loadDashboardKpis(session);
+    if (!skipReset) {
+      activateModule("dashboard");
+      loadDashboardKpis(session);
+    }
   }
 
   async function restoreSession() {
-    const token = sessionStorage.getItem("uaf_admin_token");
-    const savedRole = sessionStorage.getItem("uaf_admin_role");
+    const token = getStoredToken();
     if (!token) return showLogin();
-    const result = await callApi("adminWhoAmI", { token });
-    if (result && result.ok) {
-      showDashboard({ token, name: result.name, role: result.role || savedRole || "", permissions: result.permissions || [] });
-    } else {
-      sessionStorage.removeItem("uaf_admin_token");
-      sessionStorage.removeItem("uaf_admin_role");
-      showLogin();
+
+    const cached = getStoredProfile();
+    const savedRole = (cached && cached.role) || localStorage.getItem(STORE_ROLE) || sessionStorage.getItem(STORE_ROLE) || "";
+    // Immediately reopen the admin workspace with cached profile (no form flash when returning from public site)
+    if (cached && cached.name) {
+      showDashboard({ token, name: cached.name, role: savedRole, permissions: cached.permissions || [] });
+    }
+
+    // Verify silently against server; ONLY log out if server explicitly rejects token
+    try {
+      const result = await callApi("adminWhoAmI", { token });
+      if (result && result.ok) {
+        const fresh = { token, name: result.name, role: result.role || savedRole, permissions: result.permissions || [] };
+        if (!cached || !cached.name) showDashboard(fresh);
+        else {
+          window.__uafAdminSession = fresh;
+          saveStoredSession(fresh);
+          const firstName = String(fresh.name || "Admin").trim().split(/\s+/)[0];
+          const wn = document.getElementById("welcome-name");
+          const wr = document.getElementById("welcome-role");
+          if (wn) wn.textContent = firstName;
+          if (wr) wr.textContent = getDisplayRole(fresh.role);
+          renderMenuGrid(fresh);
+        }
+      } else if (result && result.ok === false && /session expired|not authenticated/i.test(String(result.error || ""))) {
+        clearStoredSession();
+        window.__uafAdminSession = null;
+        showLogin("Your session ended. Please sign in again.");
+      } else if (!cached || !cached.name) {
+        // Network issue on very first load with no cached profile — keep token so user can retry without losing session
+        showLogin((result && result.error) || "Could not verify session right now. Please check your connection.");
+      }
+    } catch (_) {
+      // Never log out on temporary offline / network hiccup
+      if (!cached || !cached.name) {
+        showLogin("Offline — could not reach the server yet.");
+      }
     }
   }
 
@@ -338,8 +429,6 @@
     submitBtn.disabled = false;
     submitBtn.textContent = orig;
     if (result && result.ok) {
-      sessionStorage.setItem("uaf_admin_token", result.token);
-      sessionStorage.setItem("uaf_admin_role", result.role || "");
       showDashboard({ token: result.token, name: result.name, role: result.role, permissions: result.permissions || [] });
     } else {
       loginError.textContent = (result && result.error) || "Sign in failed.";
@@ -348,9 +437,8 @@
   });
 
   async function doLogout() {
-    const token = sessionStorage.getItem("uaf_admin_token");
-    sessionStorage.removeItem("uaf_admin_token");
-    sessionStorage.removeItem("uaf_admin_role");
+    const token = getStoredToken();
+    clearStoredSession();
     window.__uafAdminSession = null;
     showLogin();
     if (token) callApi("adminLogout", { token }).catch(() => {});
