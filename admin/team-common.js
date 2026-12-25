@@ -12,6 +12,11 @@
     if (!API_URL) {
       return { ok: false, error: "API_URL is not configured in admin/config.js." };
     }
+    const bodyObj = Object.assign({ action }, payload || {});
+    if (!bodyObj.token) {
+      const storedTok = sessionStorage.getItem("uaf_admin_token");
+      if (storedTok) bodyObj.token = storedTok;
+    }
     const ctrl = (typeof AbortController !== "undefined") ? new AbortController() : null;
     const timer = ctrl ? setTimeout(() => ctrl.abort(), 35000) : null;
     try {
@@ -20,7 +25,7 @@
         redirect: "follow",
         cache: "no-store",
         headers: { "Content-Type": "text/plain;charset=utf-8" },
-        body: JSON.stringify(Object.assign({ action }, payload || {})),
+        body: JSON.stringify(bodyObj),
         signal: ctrl ? ctrl.signal : undefined
       });
       const text = await res.text();
@@ -30,8 +35,9 @@
           error: `Server responded with HTTP ${res.status}. Verify your Apps Script Web App deployment (executeAs: USER_DEPLOYING, access: ANYONE_ANONYMOUS).`
         };
       }
+      let data;
       try {
-        return JSON.parse(text);
+        data = JSON.parse(text);
       } catch (parseErr) {
         const snippet = String(text || "").replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim().slice(0, 140);
         return {
@@ -39,6 +45,10 @@
           error: "Server returned an unexpected response (not JSON). Redeploy Apps Script as a New version and run authorizeMailbox() & updateDatabase()." + (snippet ? " [" + snippet + "]" : "")
         };
       }
+      if (data && !data.ok && (data.error === "Not authenticated." || /session expired/i.test(String(data.error || ""))) && action !== "adminLogin" && action !== "adminLogout") {
+        if (window.__uafForceLogin) window.__uafForceLogin("Your session expired. Please sign in again.");
+      }
+      return data;
     } catch (err) {
       if (err && err.name === "AbortError") {
         return { ok: false, error: "Request timed out. The server took too long to respond — please try again." };

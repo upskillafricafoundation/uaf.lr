@@ -5,7 +5,7 @@
    receive the latest updates immediately.
    ========================================================= */
 
-const CACHE_VERSION = "uaf-campaign-drive-v34";
+const CACHE_VERSION = "uaf-campaign-drive-v35";
 const APP_SHELL = [
   "./",
   "./index.html",
@@ -20,6 +20,8 @@ const APP_SHELL = [
   "./assets/uaf-logo.png",
   "./assets/nic-logo.png",
   "./assets/icon-impact.png",
+  "./assets/icon-impact-target.jpg",
+  "./assets/icon-partners.png",
   "./assets/icon-request.png",
   "./assets/icon-donate.webp",
   "./icons/icon-192.png",

@@ -31,7 +31,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet" />
 <link rel="stylesheet" href="styles.css?v=32" />
-<link rel="stylesheet" href="theme-v31.css?v=34" />
+<link rel="stylesheet" href="theme-v31.css?v=35" />
 </head>
 <body>
 
@@ -128,20 +128,10 @@
         <!-- Edge-to-Edge 2x3 Seamless Tile Grid (UAF Blue, Red & White) -->
         <div class="pub-mosaic-grid" role="navigation" aria-label="UAF Campaign Drive Menu">
 
-          <!-- 1. Campaigns & Stories (UAF Royal Navy) -->
+          <!-- 1. Campaigns & Stories -->
           <button type="button" class="pub-tile pub-tile--1" data-goto="donate">
-            <div class="pub-tile__icon">
-              <svg viewBox="0 0 64 64" fill="none">
-                <rect x="10" y="10" width="44" height="44" rx="14" fill="#FFFFFF"/>
-                <rect x="17" y="17" width="12" height="12" rx="3" fill="#E01A22"/>
-                <path d="M23 20v6M20 23h6" stroke="#FFFFFF" stroke-width="2.6" stroke-linecap="round"/>
-                <rect x="35" y="17" width="12" height="12" rx="3" fill="#002169"/>
-                <path d="M38 23h6" stroke="#FFFFFF" stroke-width="2.6" stroke-linecap="round"/>
-                <rect x="17" y="35" width="12" height="12" rx="3" fill="#0A3D91"/>
-                <path d="M20.5 38.5l5 5M25.5 38.5l-5 5" stroke="#FFFFFF" stroke-width="2.4" stroke-linecap="round"/>
-                <rect x="35" y="35" width="12" height="12" rx="3" fill="#DCE8FC"/>
-                <path d="M38 40h6M38 43h6" stroke="#002169" stroke-width="2.4" stroke-linecap="round"/>
-              </svg>
+            <div class="pub-tile__icon pub-tile__icon--badge">
+              <img src="assets/icon-donate.webp?v=35" alt="Campaigns &amp; Stories" class="pub-tile__img" />
             </div>
             <span class="pub-tile__label">Campaigns &amp; Stories</span>
           </button>
@@ -163,61 +153,39 @@
             <span class="pub-tile__label">NIC Statistics</span>
           </button>
 
-          <!-- 3. UAF Programs and Impact (UAF Crimson Red) -->
+          <!-- 3. UAF Programs & Impact (navy & red target icon) -->
           <button type="button" class="pub-tile pub-tile--3" data-goto="impact-drive">
-            <div class="pub-tile__icon">
-              <svg viewBox="0 0 64 64" fill="none">
-                <rect x="11" y="20" width="42" height="30" rx="6" fill="#FFFFFF"/>
-                <path d="M23 20l4-6h10l4 6H23z" fill="#DCE8FC"/>
-                <circle cx="32" cy="35" r="10" fill="#002169"/>
-                <circle cx="32" cy="35" r="6" fill="#FFFFFF"/>
-                <circle cx="32" cy="35" r="3" fill="#E01A22"/>
-                <rect x="39" y="12" width="14" height="14" rx="4" fill="#002169"/>
-                <circle cx="46" cy="19" r="3.2" fill="#FFFFFF"/>
-              </svg>
+            <div class="pub-tile__icon pub-tile__icon--badge">
+              <img src="assets/icon-impact-target.jpg?v=35" alt="UAF Programs &amp; Impact" class="pub-tile__img" />
             </div>
             <span class="pub-tile__label">UAF Programs &amp; Impact</span>
           </button>
 
-          <!-- 4. Request Data (UAF Deep Crimson) -->
+          <!-- 4. Request Data (question speech bubble icon) -->
           <button type="button" class="pub-tile pub-tile--4" data-goto="request-data">
-            <div class="pub-tile__icon">
-              <svg viewBox="0 0 64 64" fill="none">
-                <rect x="13" y="22" width="38" height="28" rx="6" fill="#FFFFFF"/>
-                <path d="M40 22l9-8" stroke="#FFFFFF" stroke-width="3.5" stroke-linecap="round"/>
-                <circle cx="49" cy="14" r="3.5" fill="#DCE8FC"/>
-                <rect x="19" y="28" width="18" height="16" rx="2.5" fill="#EEF4FF"/>
-                <path d="M22 33h12M22 37h12M22 41h8" stroke="#002169" stroke-width="2" stroke-linecap="round"/>
-                <circle cx="43" cy="33" r="3" fill="#002169"/>
-                <circle cx="43" cy="41" r="3" fill="#E01A22"/>
-              </svg>
+            <div class="pub-tile__icon pub-tile__icon--badge">
+              <img src="assets/icon-request.png?v=35" alt="Request Data" class="pub-tile__img" />
             </div>
             <span class="pub-tile__label">Request Data</span>
           </button>
 
-          <!-- 5. Identify OSSC (Crisp White) -->
+          <!-- 5. Identify OSSC (original magnifying glass child icon) -->
           <button type="button" class="pub-tile pub-tile--5" data-goto="submit-ossc">
             <div class="pub-tile__icon">
-              <svg viewBox="0 0 64 64" fill="none">
-                <path d="M10 34l10-5 10 5 10-5 14 7v16l-14-7-10 5-10-5-10 5V34z" fill="#0A3D91"/>
-                <path d="M20 29v16M30 34v16M40 29v16" stroke="#FFFFFF" stroke-width="2" stroke-opacity="0.7"/>
-                <path d="M36 10c-7.2 0-13 5.5-13 12.4 0 8.5 13 21.6 13 21.6s13-13.1 13-21.6C49 15.5 43.2 10 36 10z" fill="#E01A22"/>
-                <circle cx="36" cy="22" r="5" fill="#FFFFFF"/>
+              <svg viewBox="0 0 64 64" fill="none" stroke="#002169" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="28" cy="28" r="14"/>
+                <path d="M38 38l12 12"/>
+                <circle cx="28" cy="24" r="4" stroke="#E01A22"/>
+                <path d="M21 33c0-3.5 3-6 7-6s7 2.5 7 6" stroke="#E01A22"/>
               </svg>
             </div>
             <span class="pub-tile__label">Identify OSSC</span>
           </button>
 
-          <!-- 6. Donate & Support (Soft Ice Blue) -->
+          <!-- 6. Donate & Support (partners / handshake icon) -->
           <button type="button" class="pub-tile pub-tile--6" id="mosaic-portal-tile" data-goto="donate">
-            <div class="pub-tile__icon">
-              <svg viewBox="0 0 64 64" fill="none">
-                <rect x="11" y="13" width="42" height="30" rx="6" fill="#002169"/>
-                <rect x="16" y="18" width="32" height="20" rx="3" fill="#0A3D91"/>
-                <path d="M32 34s-8-4.7-8-9.8c0-2.5 2-4.4 4.3-4.4 1.5 0 2.9.8 3.7 2 .8-1.2 2.2-2 3.7-2 2.3 0 4.3 1.9 4.3 4.4 0 5.1-8 9.8-8 9.8z" fill="#E01A22"/>
-                <rect x="27" y="43" width="10" height="5" fill="#002169"/>
-                <rect x="20" y="48" width="24" height="4" rx="2" fill="#002169"/>
-              </svg>
+            <div class="pub-tile__icon pub-tile__icon--badge">
+              <img src="assets/icon-partners.png?v=35" alt="Donate &amp; Support" class="pub-tile__img" />
             </div>
             <span class="pub-tile__label">Donate &amp; Support</span>
           </button>

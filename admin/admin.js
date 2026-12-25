@@ -281,6 +281,12 @@
       loginError.classList.remove("is-hidden");
     }
   }
+  window.__uafForceLogin = function (msg) {
+    sessionStorage.removeItem("uaf_admin_token");
+    sessionStorage.removeItem("uaf_admin_role");
+    window.__uafAdminSession = null;
+    showLogin(msg || "Your session expired. Please sign in again.");
+  };
 
   function showDashboard(session) {
     window.__uafAdminSession = session;
