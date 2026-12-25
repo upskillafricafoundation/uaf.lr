@@ -1361,3 +1361,545 @@ table.admin-table {
   }
   .hide-mobile { display: none !important; }
 }
+
+/* =========================================================
+   REFERENCE ADMIN MENU APP SHELL (v31 — Sample Image 2)
+   Curved blue header + dark navy progress card + 4-col soft-blue
+   tile grid + floating bottom dock with center blue FAB.
+   ========================================================= */
+body.admin-app-body {
+  background: #F4F7FC;
+}
+
+.admin-mobile-shell {
+  min-height: 100vh;
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  padding-bottom: 92px;
+  background: #F4F7FC;
+}
+
+/* Sticky Topbar when viewing inner modules */
+.admin-module-topbar {
+  position: sticky;
+  top: 0;
+  z-index: 140;
+  height: 60px;
+  background: linear-gradient(120deg, #1E5FB8 0%, #2E7AD6 100%);
+  color: #FFFFFF;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 0 18px;
+  box-shadow: 0 4px 16px rgba(15, 40, 78, 0.16);
+}
+.amt-back {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  background: rgba(255, 255, 255, 0.18);
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  color: #FFFFFF;
+  border-radius: 99px;
+  padding: 6px 13px 6px 9px;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.amt-back:hover { background: rgba(255, 255, 255, 0.28); }
+.amt-title {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 800;
+  color: #FFFFFF;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.amt-actions { display: flex; gap: 8px; align-items: center; }
+.amt-pill {
+  background: #FFFFFF;
+  color: #0F284E;
+  border: none;
+  border-radius: 99px;
+  padding: 6px 13px;
+  font-size: 12px;
+  font-weight: 700;
+  text-decoration: none;
+  cursor: pointer;
+}
+.amt-pill--ghost {
+  background: rgba(255, 255, 255, 0.18);
+  color: #FFFFFF;
+  border: 1px solid rgba(255, 255, 255, 0.3);
+}
+
+/* Home Curved Blue Hero Header */
+.uaf-app-hero {
+  background:
+    radial-gradient(circle at 85% 20%, rgba(147, 197, 253, 0.32) 0%, transparent 45%),
+    linear-gradient(155deg, #256CC7 0%, #3E8AE0 55%, #2060B5 100%);
+  padding: 22px 20px 88px;
+  border-radius: 0 0 38px 38px;
+  color: #FFFFFF;
+  box-shadow: 0 10px 28px rgba(30, 90, 175, 0.18);
+}
+.uaf-app-hero__inner {
+  max-width: 960px;
+  margin: 0 auto;
+}
+.uaf-app-hero__row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.uaf-app-user {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  min-width: 0;
+}
+.uaf-app-avatar {
+  width: 52px;
+  height: 52px;
+  border-radius: 50%;
+  background: #FFFFFF;
+  padding: 2px;
+  object-fit: contain;
+  border: 2px solid rgba(255, 255, 255, 0.65);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.18);
+  flex-shrink: 0;
+}
+.uaf-app-greeting {
+  font-family: var(--font-display) !important;
+  font-size: clamp(19px, 3vw, 24px);
+  font-weight: 800;
+  color: #FFFFFF;
+  line-height: 1.15;
+}
+.uaf-app-role {
+  font-size: 12.5px;
+  color: rgba(255, 255, 255, 0.86);
+  margin-top: 2px;
+  font-weight: 500;
+}
+.uaf-app-hero__controls {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-shrink: 0;
+}
+
+/* ON / OFF Pill Toggle */
+.uaf-toggle-pill {
+  display: inline-flex;
+  align-items: center;
+  background: rgba(255, 255, 255, 0.92);
+  border: 2px solid rgba(255, 255, 255, 0.5);
+  border-radius: 99px;
+  padding: 2px;
+  cursor: pointer;
+  font-size: 11px;
+  font-weight: 800;
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.14);
+}
+.uaf-toggle-pill__on,
+.uaf-toggle-pill__off {
+  padding: 4px 9px;
+  border-radius: 99px;
+  color: #64748B;
+  transition: all 0.16s ease;
+}
+.uaf-toggle-pill.is-on .uaf-toggle-pill__on {
+  background: #2292EA;
+  color: #FFFFFF;
+}
+.uaf-toggle-pill:not(.is-on) .uaf-toggle-pill__off {
+  background: #0F284E;
+  color: #FFFFFF;
+}
+
+/* Bell button with red notification dot */
+.uaf-bell-btn {
+  position: relative;
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  background: rgba(15, 40, 78, 0.28);
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  color: #FFFFFF;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+.uaf-bell-btn:hover { background: rgba(15, 40, 78, 0.42); }
+.uaf-bell-dot {
+  position: absolute;
+  top: 7px;
+  right: 8px;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: #EF4444;
+  border: 2px solid #286DC2;
+}
+
+/* Overlapping Dark Navy Progress Card */
+.uaf-app-progress-wrap {
+  max-width: 960px;
+  margin: -68px auto 0;
+  padding: 0 18px 26px;
+  position: relative;
+}
+.uaf-progress-card {
+  background: linear-gradient(135deg, #0D2345 0%, #163360 100%);
+  border-radius: 22px;
+  padding: 22px 22px 28px;
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  color: #FFFFFF;
+  box-shadow: 0 16px 34px rgba(13, 35, 69, 0.26);
+}
+.uaf-progress-card__ring {
+  position: relative;
+  width: 92px;
+  height: 92px;
+  flex-shrink: 0;
+}
+.uaf-ring-svg { width: 100%; height: 100%; transform: rotate(-90deg); }
+.uaf-ring-bg { fill: none; stroke: rgba(255, 255, 255, 0.16); stroke-width: 11; }
+.uaf-ring-fg {
+  fill: none;
+  stroke: #22C55E;
+  stroke-width: 11;
+  stroke-linecap: round;
+  transition: stroke-dashoffset 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.uaf-ring-label {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--font-display) !important;
+  font-size: 20px;
+  font-weight: 800;
+  color: #FFFFFF;
+}
+.uaf-progress-card__info { flex: 1 1 auto; min-width: 0; }
+.uaf-progress-card__kicker {
+  font-size: 13px;
+  color: rgba(255, 255, 255, 0.85);
+  font-weight: 600;
+}
+.uaf-progress-card__stat {
+  font-family: var(--font-display) !important;
+  font-size: clamp(19px, 3vw, 24px);
+  font-weight: 800;
+  margin-top: 4px;
+  line-height: 1.2;
+}
+.uaf-green { color: #22C55E; }
+.uaf-muted-light { color: rgba(255, 255, 255, 0.62); font-weight: 600; }
+.uaf-mini-bar {
+  margin-top: 10px;
+  height: 7px;
+  max-width: 240px;
+  background: rgba(255, 255, 255, 0.18);
+  border-radius: 99px;
+  overflow: hidden;
+}
+.uaf-mini-bar__fill {
+  height: 100%;
+  background: #22C55E;
+  border-radius: 99px;
+  transition: width 0.5s ease;
+}
+.uaf-progress-card__sub {
+  font-size: 11.5px;
+  color: rgba(255, 255, 255, 0.62);
+  margin-top: 6px;
+}
+
+/* Floating Bright Blue Pill CTA straddling card corner */
+.uaf-continue-cta {
+  position: absolute;
+  right: 26px;
+  bottom: 4px;
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  background: linear-gradient(90deg, #257AFD 0%, #3E98FF 100%);
+  color: #FFFFFF;
+  border: 2px solid #FFFFFF;
+  border-radius: 99px;
+  padding: 5px 5px 5px 18px;
+  font-size: 13px;
+  font-weight: 800;
+  cursor: pointer;
+  box-shadow: 0 8px 20px rgba(37, 122, 253, 0.36);
+  transition: transform 0.16s ease, box-shadow 0.16s ease;
+}
+.uaf-continue-cta:hover { transform: translateY(-2px); box-shadow: 0 12px 24px rgba(37, 122, 253, 0.44); }
+.uaf-continue-cta__arrow {
+  width: 30px;
+  height: 30px;
+  border-radius: 99px;
+  background: #0D2345;
+  color: #FFFFFF;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 15px;
+}
+
+/* Main Menu 4-Column Soft Blue Tile Grid */
+.uaf-app-content {
+  max-width: 960px;
+  margin: 0 auto;
+  padding: 8px 18px 24px;
+  width: 100%;
+}
+.uaf-menu-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 14px;
+  flex-wrap: wrap;
+}
+.uaf-menu-head h2 {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 800;
+  color: #0F172A;
+}
+.uaf-menu-mail {
+  font-size: 12px;
+  font-weight: 600;
+  color: #256CC7;
+}
+
+.uaf-tile-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.uaf-tile {
+  position: relative;
+  background: #DCEBFF;
+  border: 1px solid #C8DFFC;
+  border-radius: 18px;
+  padding: 18px 8px 14px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  cursor: pointer;
+  text-align: center;
+  min-height: 108px;
+  box-shadow: 0 3px 10px rgba(37, 108, 199, 0.08);
+  transition: transform 0.16s ease, box-shadow 0.16s ease, background 0.16s ease;
+}
+.uaf-tile:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 10px 20px rgba(37, 108, 199, 0.16);
+  background: #CFE3FF;
+}
+.uaf-tile--featured {
+  background: linear-gradient(155deg, #0D2345 0%, #163767 100%);
+  border-color: #0D2345;
+  color: #FFFFFF;
+  box-shadow: 0 10px 24px rgba(13, 35, 69, 0.25);
+}
+.uaf-tile--featured:hover {
+  background: linear-gradient(155deg, #081A36 0%, #0F284E 100%);
+}
+.uaf-tile__icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+}
+.uaf-tile__label {
+  font-size: 12.5px;
+  font-weight: 700;
+  color: #0F284E;
+  line-height: 1.25;
+}
+.uaf-tile--featured .uaf-tile__label {
+  color: #FFFFFF;
+}
+
+.uaf-tile-pill {
+  position: absolute;
+  top: 7px;
+  right: 7px;
+  font-size: 9.5px;
+  font-weight: 800;
+  padding: 2px 7px;
+  border-radius: 99px;
+  color: #FFFFFF;
+  letter-spacing: 0.03em;
+}
+.uaf-tile-pill--new { background: #16A34A; }
+.uaf-tile-pill--count { background: #EF4444; min-width: 19px; text-align: center; }
+
+/* Decorative 3-pill indicator below grid */
+.uaf-grid-dots {
+  display: flex;
+  justify-content: center;
+  gap: 6px;
+  margin: 18px 0 20px;
+}
+.uaf-grid-dots span {
+  width: 22px;
+  height: 5px;
+  border-radius: 99px;
+  background: #DCE5F2;
+}
+.uaf-grid-dots span.is-active {
+  width: 34px;
+  background: #64748B;
+}
+
+/* Compact Live DB Summary Strip */
+.uaf-summary-strip {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+}
+.uaf-sum-chip {
+  background: #FFFFFF;
+  border: 1px solid #E2E8F0;
+  border-radius: 14px;
+  padding: 12px 10px;
+  text-align: center;
+  cursor: pointer;
+  box-shadow: 0 2px 6px rgba(15, 23, 42, 0.04);
+}
+.uaf-sum-chip strong {
+  display: block;
+  font-family: var(--font-display) !important;
+  font-size: 20px;
+  font-weight: 800;
+  color: #0D2345;
+  line-height: 1.1;
+}
+.uaf-sum-chip span {
+  font-size: 11px;
+  font-weight: 600;
+  color: #64748B;
+}
+
+/* Fixed Floating Bottom Navigation Dock with Curved Center FAB */
+.uaf-bottom-dock {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 300;
+  height: 68px;
+  background: #FFFFFF;
+  border-top: 1px solid #E2E8F0;
+  border-radius: 26px 26px 0 0;
+  box-shadow: 0 -8px 28px rgba(15, 40, 78, 0.1);
+  display: grid;
+  grid-template-columns: 1fr 1fr 78px 1fr 1fr;
+  align-items: center;
+  padding: 0 8px env(safe-area-inset-bottom);
+}
+.uaf-dock-btn {
+  background: transparent;
+  border: none;
+  color: #94A3B8;
+  height: 52px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+  cursor: pointer;
+  transition: color 0.15s ease;
+}
+.uaf-dock-btn:hover { color: #1E5FB8; }
+.uaf-dock-btn.is-active { color: #0D2345; }
+.uaf-dock-dot {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: #0D2345;
+  margin-top: 4px;
+  opacity: 0;
+}
+.uaf-dock-btn.is-active .uaf-dock-dot { opacity: 1; }
+.uaf-dock-badge {
+  position: absolute;
+  top: 6px;
+  right: calc(50% - 18px);
+  background: #EF4444;
+  color: #FFFFFF;
+  font-size: 9.5px;
+  font-weight: 800;
+  padding: 1px 5px;
+  border-radius: 99px;
+}
+.uaf-dock-center {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+}
+.uaf-dock-fab {
+  width: 58px;
+  height: 58px;
+  border-radius: 50%;
+  background: linear-gradient(145deg, #257AFD 0%, #3E98FF 100%);
+  color: #FFFFFF;
+  border: 5px solid #F4F7FC;
+  box-shadow: 0 10px 24px rgba(37, 122, 253, 0.42);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transform: translateY(-22px);
+  transition: transform 0.18s ease, box-shadow 0.18s ease;
+}
+.uaf-dock-fab:hover {
+  transform: translateY(-25px) scale(1.04);
+  box-shadow: 0 14px 28px rgba(37, 122, 253, 0.5);
+}
+
+/* Override module content max padding for clean dock clearance */
+.admin-mobile-shell .admin-content {
+  padding: 18px 20px 30px;
+  max-width: 1280px;
+  margin: 0 auto;
+}
+
+@media (max-width: 540px) {
+  .uaf-tile-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 10px;
+  }
+  .uaf-tile {
+    padding: 14px 4px 10px;
+    border-radius: 15px;
+    min-height: 92px;
+  }
+  .uaf-tile__icon svg { width: 32px; height: 32px; }
+  .uaf-tile__label { font-size: 11px; }
+  .uaf-progress-card { padding: 16px 14px 26px; gap: 14px; }
+  .uaf-progress-card__ring { width: 76px; height: 76px; }
+  .uaf-ring-label { font-size: 17px; }
+  .uaf-summary-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+

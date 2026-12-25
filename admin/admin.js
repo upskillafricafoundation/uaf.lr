@@ -1,13 +1,11 @@
 /* =========================================================
-   UAF IMPACT — ADMIN PORTAL SHELL & AUTH (v31)
-   ---------------------------------------------------------
-   Token lives in sessionStorage (cleared when the tab closes).
-   Exposes:
-     - window.__uafAdminSession
-     - window.__uafRegisterAdminModule(key, renderFn)
-     - window.__uafActivateModule(key)
-     - window.__uafToast(msg, type)
-     - window.__uafSetMailBadge(count)
+   UAF IMPACT — ADMIN PORTAL SHELL & AUTH (v31 - Reference Menu App UI)
+   Matches the attached Admin menu sample:
+     - Curved blue gradient header with greeting, ON/OFF toggle & bell
+     - Dark navy overlapping progress card with circular SVG ring & CTA pill
+     - 4-column soft-blue rounded "Main Menu" tile grid (dark navy active tile)
+     - Floating bottom navigation dock with curved center notch & blue FAB
+     - Full-width module view with sticky back-to-menu topbar
    ========================================================= */
 (() => {
   "use strict";
@@ -18,18 +16,38 @@
   const dashboardScreen = document.getElementById("dashboard-screen");
   const loginForm = document.getElementById("login-form");
   const loginError = document.getElementById("login-error");
-  const logoutBtn = document.getElementById("logout-btn");
-  const sidebar = document.getElementById("admin-sidebar");
-  const backdrop = document.getElementById("sidebar-backdrop");
   const topbarTitle = document.getElementById("topbar-title");
+  const moduleTopbar = document.getElementById("admin-module-topbar");
+  const moduleWrap = document.getElementById("admin-module-wrap");
+  const dashboardPanel = document.getElementById("admin-modules");
+  const modulePanel = document.getElementById("admin-module-panel");
 
   async function callApi(action, payload) {
-    const res = await fetch(API_URL, {
-      method: "POST",
-      headers: { "Content-Type": "text/plain;charset=utf-8" },
-      body: JSON.stringify(Object.assign({ action }, payload))
-    });
-    return res.json();
+    if (window.__uafTeam && window.__uafTeam.callApi) {
+      return window.__uafTeam.callApi(action, payload);
+    }
+    const ctrl = (typeof AbortController !== "undefined") ? new AbortController() : null;
+    const timer = ctrl ? setTimeout(() => ctrl.abort(), 35000) : null;
+    try {
+      const res = await fetch(API_URL, {
+        method: "POST",
+        redirect: "follow",
+        cache: "no-store",
+        headers: { "Content-Type": "text/plain;charset=utf-8" },
+        body: JSON.stringify(Object.assign({ action }, payload || {})),
+        signal: ctrl ? ctrl.signal : undefined
+      });
+      const text = await res.text();
+      if (!res.ok) {
+        return { ok: false, error: `Server returned HTTP ${res.status}. Verify Apps Script deployment.` };
+      }
+      try { return JSON.parse(text); }
+      catch (_) { return { ok: false, error: "Unexpected server response (not JSON). Redeploy Apps Script as a New version." }; }
+    } catch (e) {
+      return { ok: false, error: "Could not reach the server. Check your connection and Apps Script URL." };
+    } finally {
+      if (timer) clearTimeout(timer);
+    }
   }
 
   function escapeHtml(str) {
@@ -56,31 +74,39 @@
 
   function setMailBadge(count) {
     const n = Math.max(0, Number(count) || 0);
-    const badge = document.getElementById("nav-mail-badge");
-    if (badge) {
-      badge.textContent = n > 99 ? "99+" : String(n);
-      badge.classList.toggle("is-hidden", n <= 0);
-    }
+    const txt = n > 99 ? "99+" : String(n);
+    ["dock-mail-badge", "nav-mail-badge", "tile-mail-badge"].forEach((id) => {
+      const el = document.getElementById(id);
+      if (el) {
+        el.textContent = txt;
+        el.classList.toggle("is-hidden", n <= 0);
+      }
+    });
+    const bellDot = document.getElementById("hero-bell-dot");
+    if (bellDot) bellDot.classList.toggle("is-hidden", n <= 0);
     const kpi = document.getElementById("kpi-unread");
     if (kpi) kpi.textContent = String(n);
   }
   window.__uafSetMailBadge = setMailBadge;
 
-  /* ---------- mobile sidebar drawer ---------- */
-  function openSidebar() {
-    if (sidebar) sidebar.classList.add("is-open");
-    if (backdrop) backdrop.classList.add("is-open");
+  function setProgress(done, total, subText) {
+    const d = Math.max(0, Number(done) || 0);
+    const t = Math.max(0, Number(total) || 0);
+    const pct = t > 0 ? Math.min(100, Math.round((d / t) * 100)) : 0;
+    const circum = 251.2;
+    const fg = document.getElementById("progress-ring-fg");
+    if (fg) fg.setAttribute("stroke-dashoffset", String(circum - (circum * pct) / 100));
+    const pctEl = document.getElementById("progress-pct");
+    if (pctEl) pctEl.textContent = pct + "%";
+    const doneEl = document.getElementById("prog-done-num");
+    if (doneEl) doneEl.textContent = String(d);
+    const totEl = document.getElementById("prog-total-num");
+    if (totEl) totEl.textContent = String(t);
+    const bar = document.getElementById("progress-mini-bar");
+    if (bar) bar.style.width = pct + "%";
+    const sub = document.getElementById("progress-sub-text");
+    if (sub && subText) sub.textContent = subText;
   }
-  function closeSidebar() {
-    if (sidebar) sidebar.classList.remove("is-open");
-    if (backdrop) backdrop.classList.remove("is-open");
-  }
-  const openBtn = document.getElementById("sidebar-open-btn");
-  const closeBtn = document.getElementById("sidebar-close-btn");
-  if (openBtn) openBtn.addEventListener("click", openSidebar);
-  if (closeBtn) closeBtn.addEventListener("click", closeSidebar);
-  if (backdrop) backdrop.addEventListener("click", closeSidebar);
-  document.addEventListener("keydown", (e) => { if (e.key === "Escape") closeSidebar(); });
 
   /* ---------- password visibility toggle ---------- */
   const pwToggle = document.getElementById("login-pw-toggle");
@@ -105,15 +131,6 @@
     return r.split("_").map((w) => w.charAt(0) + w.slice(1).toLowerCase()).join(" ") || "Staff";
   }
 
-  function getInitials(name) {
-    const parts = String(name || "UA").trim().split(/\s+/).filter(Boolean);
-    if (!parts.length) return "UA";
-    if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
-    return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
-  }
-
-  // Note: `programs` is visible to all authenticated staff so assigned members can open
-  // their assigned programs and submit Actual Results Reports against set expectations.
   const MODULE_PERMISSIONS = {
     dashboard: null,
     programs: null,
@@ -128,17 +145,48 @@
     accounts: "SUPER_ONLY"
   };
 
-  const MODULE_CARDS = [
-    { key: "programs", title: "UAF Programs & Projects", desc: "Create & assign programs with expectations, dates, phases, and submit actual results reports.", icon: '<path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/>' },
-    { key: "files", title: "Files & PDF Reports", desc: "Browse, preview, download, and archive submitted PDF program reports and documents.", icon: '<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="8" y1="13" x2="16" y2="13"/>' },
-    { key: "communications", title: "Communications Mailbox", desc: "Direct access to upskillafrica.lr@gmail.com inbox, sent, starred, drafts, broadcasts & contacts.", icon: '<path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/>' },
-    { key: "tasks", title: "Team Tasks", desc: "Assign team tasks with automatic email deadlines and reminders.", icon: '<polyline points="9 11 12 14 22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/>' },
-    { key: "community", title: "Community Data (OSSC)", desc: "Review out-of-school children reports, enrollment tracking & school partnerships.", icon: '<path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/>' },
-    { key: "empowerment", title: "Empowerment Data", desc: "Track household livelihood trainings, dependents, and beneficiaries.", icon: '<circle cx="12" cy="8" r="5"/><path d="M20 21a8 8 0 1 0-16 0"/>' },
-    { key: "donations", title: "Donations", desc: "Verify incoming cash & material donations, record direct entries & export reports.", icon: '<path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/>' },
-    { key: "stories", title: "Stories & Evidence", desc: "Publish field stories and review public data & evidence requests.", icon: '<rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/>' },
-    { key: "partnerships", title: "Partnerships", desc: "Manage registered institutional partners and strategic alliances.", icon: '<path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="8.5" cy="7" r="4"/><line x1="20" y1="8" x2="20" y2="14"/><line x1="23" y1="11" x2="17" y2="11"/>' },
-    { key: "accounts", title: "Accounts & Access", desc: "Create staff accounts, assign roles, reset passwords & control module permissions.", icon: '<path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>' }
+  // Reference 4-column Main Menu tiles with colorful soft-app vector icons
+  const MENU_TILES = [
+    {
+      key: "programs", label: "Programs", fullTitle: "UAF Programs & Projects", featured: true,
+      icon: `<svg viewBox="0 0 48 48" width="38" height="38"><path d="M6 12c0-2 1.6-3.5 3.6-3.5H20c2.2 0 4 1.8 4 4V39c-1.5-1.2-3.4-2-5.5-2H9.6A3.6 3.6 0 0 1 6 33.4V12z" fill="#3B82F6"/><path d="M42 12c0-2-1.6-3.5-3.6-3.5H28c-2.2 0-4 1.8-4 4V39c1.5-1.2 3.4-2 5.5-2h8.9a3.6 3.6 0 0 0 3.6-3.6V12z" fill="#60A5FA"/><path d="M12 18h8M12 24h8M28 18h8M28 24h8" stroke="#fff" stroke-width="2.6" stroke-linecap="round"/></svg>`
+    },
+    {
+      key: "files", label: "Files & PDF", fullTitle: "Files & Reports", badgeNew: true,
+      icon: `<svg viewBox="0 0 48 48" width="38" height="38"><rect x="9" y="7" width="24" height="34" rx="4" fill="#2563EB"/><rect x="15" y="13" width="24" height="28" rx="4" fill="#60A5FA"/><path d="M21 22h12M21 28h12M21 34h8" stroke="#fff" stroke-width="2.6" stroke-linecap="round"/></svg>`
+    },
+    {
+      key: "communications", label: "Inbox", fullTitle: "Communications Mailbox", isMail: true,
+      icon: `<svg viewBox="0 0 48 48" width="38" height="38"><path d="M8 14c0-3.3 2.7-6 6-6h20c3.3 0 6 2.7 6 6v14c0 3.3-2.7 6-6 6H20l-9 7v-7h-1c-1.1 0-2-.9-2-2V14z" fill="#3B82F6"/><circle cx="17" cy="21" r="2.8" fill="#fff"/><circle cx="24" cy="21" r="2.8" fill="#fff"/><circle cx="31" cy="21" r="2.8" fill="#fff"/></svg>`
+    },
+    {
+      key: "tasks", label: "Tasks", fullTitle: "Team Tasks",
+      icon: `<svg viewBox="0 0 48 48" width="38" height="38"><rect x="10" y="9" width="28" height="33" rx="5" fill="#94A3B8"/><rect x="13" y="12" width="22" height="27" rx="3" fill="#fff"/><rect x="18" y="6" width="12" height="6" rx="3" fill="#D97706"/><path d="M18 22h12M18 28h8" stroke="#CBD5E1" stroke-width="2.6" stroke-linecap="round"/><circle cx="33" cy="31" r="7" fill="#22C55E"/><path d="M29.8 31l2.2 2.2 4.2-4.4" stroke="#fff" stroke-width="2.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>`
+    },
+    {
+      key: "community", label: "Community", fullTitle: "Community Data (OSSC)",
+      icon: `<svg viewBox="0 0 48 48" width="38" height="38"><path d="M10 21l20-10v24L10 25v-4z" fill="#3B82F6"/><path d="M30 11l6-3v30l-6-3V11z" fill="#1D4ED8"/><rect x="12" y="25" width="5" height="12" rx="2" fill="#64748B"/><path d="M39 18c2 2 2 8 0 10" stroke="#60A5FA" stroke-width="3" fill="none" stroke-linecap="round"/></svg>`
+    },
+    {
+      key: "empowerment", label: "Empower", fullTitle: "Empowerment Data",
+      icon: `<svg viewBox="0 0 48 48" width="38" height="38"><rect x="8" y="11" width="32" height="30" rx="5" fill="#BFDBFE"/><path d="M8 16c0-2.8 2.2-5 5-5h22c2.8 0 5 2.2 5 5v4H8v-4z" fill="#2563EB"/><rect x="15" y="7" width="4" height="7" rx="2" fill="#1E3A8A"/><rect x="29" y="7" width="4" height="7" rx="2" fill="#1E3A8A"/><rect x="14" y="25" width="6" height="5" rx="1.5" fill="#3B82F6"/><rect x="22" y="25" width="6" height="5" rx="1.5" fill="#F59E0B"/><rect x="30" y="25" width="5" height="5" rx="1.5" fill="#3B82F6"/><rect x="14" y="32" width="6" height="5" rx="1.5" fill="#60A5FA"/><rect x="22" y="32" width="6" height="5" rx="1.5" fill="#60A5FA"/></svg>`
+    },
+    {
+      key: "donations", label: "Donations", fullTitle: "Donations",
+      icon: `<svg viewBox="0 0 48 48" width="38" height="38"><path d="M6 15a5 5 0 0 1 5-5h8l4 4h14a5 5 0 0 1 5 5v17a5 5 0 0 1-5 5H11a5 5 0 0 1-5-5V15z" fill="#2563EB"/><path d="M6 20h36v16a5 5 0 0 1-5 5H11a5 5 0 0 1-5-5V20z" fill="#3B82F6"/><path d="M24 35s-7-4.2-7-8.4c0-2.2 1.7-3.8 3.8-3.8 1.3 0 2.5.7 3.2 1.7.7-1 1.9-1.7 3.2-1.7 2.1 0 3.8 1.6 3.8 3.8 0 4.2-7 8.4-7 8.4z" fill="#FCA5A5"/></svg>`
+    },
+    {
+      key: "stories", label: "Stories", fullTitle: "Stories & Evidence",
+      icon: `<svg viewBox="0 0 48 48" width="38" height="38"><rect x="7" y="10" width="34" height="28" rx="5" fill="#3B82F6"/><circle cx="17" cy="20" r="3.5" fill="#FDE047"/><path d="M11 34l9-9 6 6 5-5 6 8H11z" fill="#BFDBFE"/></svg>`
+    },
+    {
+      key: "partnerships", label: "Partners", fullTitle: "Partnerships",
+      icon: `<svg viewBox="0 0 48 48" width="38" height="38"><rect x="8" y="8" width="14" height="14" rx="4" fill="#1E3A8A"/><rect x="26" y="8" width="14" height="14" rx="4" fill="#60A5FA"/><rect x="8" y="26" width="14" height="14" rx="4" fill="#93C5FD"/><rect x="26" y="26" width="14" height="14" rx="4" fill="#F59E0B"/></svg>`
+    },
+    {
+      key: "accounts", label: "Accounts", fullTitle: "Accounts & Access",
+      icon: `<svg viewBox="0 0 48 48" width="38" height="38"><path d="M24 6l14 6v10c0 9.5-6 17.5-14 20-8-2.5-14-10.5-14-20V12l14-6z" fill="#1E3A8A"/><path d="M24 11l9 4v7c0 6.8-3.8 12.6-9 14.8V11z" fill="#3B82F6"/><path d="M24 18a4 4 0 1 1 0 8 4 4 0 0 1 0-8z" fill="#fff"/></svg>`
+    }
   ];
 
   function canAccessModule(session, mod) {
@@ -151,42 +199,42 @@
     return perms.indexOf("*") !== -1 || need.some((p) => perms.indexOf(p) !== -1);
   }
 
-  function applyRolePermissions(session) {
-    document.querySelectorAll(".admin-nav__item[data-module]").forEach((item) => {
-      item.style.display = canAccessModule(session, item.dataset.module) ? "" : "none";
-    });
-    const sysGroup = document.querySelector('[data-group="system"]');
-    if (sysGroup) sysGroup.style.display = isSuperAdmin(session.role) ? "" : "none";
-
-    // Render quick access module grid on dashboard home
+  function renderMenuGrid(session) {
     const grid = document.getElementById("dash-modules-grid");
-    if (grid) {
-      const visible = MODULE_CARDS.filter((m) => canAccessModule(session, m.key));
-      grid.innerHTML = visible.map((m) => `
-        <div class="dash-module-card" data-jump="${m.key}">
-          <div class="dash-module-card__icon">
-            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${m.icon}</svg>
-          </div>
-          <div class="dash-module-card__title">${escapeHtml(m.title)}</div>
-          <div class="dash-module-card__desc">${escapeHtml(m.desc)}</div>
-        </div>
-      `).join("");
-      grid.querySelectorAll("[data-jump]").forEach((el) => {
-        el.addEventListener("click", () => activateModule(el.dataset.jump));
-      });
-    }
+    if (!grid) return;
+    const visible = MENU_TILES.filter((m) => canAccessModule(session, m.key));
+    grid.innerHTML = visible.map((m) => `
+      <button type="button" class="uaf-tile ${m.featured ? "uaf-tile--featured" : ""}" data-jump="${m.key}">
+        ${m.badgeNew ? '<span class="uaf-tile-pill uaf-tile-pill--new">NEW</span>' : ""}
+        ${m.isMail ? '<span class="uaf-tile-pill uaf-tile-pill--count is-hidden" id="tile-mail-badge">0</span>' : ""}
+        <div class="uaf-tile__icon">${m.icon}</div>
+        <div class="uaf-tile__label">${escapeHtml(m.label)}</div>
+      </button>
+    `).join("");
+
+    grid.querySelectorAll("[data-jump]").forEach((el) => {
+      el.addEventListener("click", () => activateModule(el.dataset.jump));
+    });
   }
 
   function loadDashboardKpis(session) {
-    // Non-blocking parallel KPI fetches for permitted modules
+    let progDone = 0, progTotal = 0, taskDone = 0, taskTotal = 0;
+    const refreshRing = () => {
+      const done = progDone + taskDone;
+      const total = progTotal + taskTotal;
+      setProgress(done, total, total ? `${progTotal} program(s) · ${taskTotal} task(s)` : "Synced live with database");
+    };
+
     callApi("listPrograms", { token: session.token }).then((r) => {
       const el = document.getElementById("kpi-programs");
       const sub = document.getElementById("kpi-programs-sub");
-      if (r && r.ok && el) {
+      if (r && r.ok) {
         const list = r.programs || [];
-        el.textContent = String(list.length);
-        const active = list.filter((p) => p.projectStatus === "Active" || p.projectStatus === "In Progress").length;
-        if (sub) sub.textContent = `${active} active · ${r.canManage ? "all programs" : "assigned to you"}`;
+        progTotal = list.length;
+        progDone = list.filter((p) => p.projectStatus === "Completed" || p.projectStatus === "Submitted").length;
+        if (el) el.textContent = String(list.length);
+        if (sub) sub.textContent = r.canManage ? "Programs" : "Assigned";
+        refreshRing();
       }
     }).catch(() => {});
 
@@ -195,9 +243,6 @@
         const el = document.getElementById("kpi-files");
         if (r && r.ok && el) el.textContent = String((r.files || []).length);
       }).catch(() => {});
-    } else {
-      const el = document.getElementById("kpi-files");
-      if (el) el.textContent = "—";
     }
 
     if (canAccessModule(session, "communications")) {
@@ -210,11 +255,14 @@
       callApi("listTasks", { token: session.token }).then((r) => {
         const el = document.getElementById("kpi-tasks");
         const sub = document.getElementById("kpi-tasks-sub");
-        if (r && r.ok && el) {
-          const open = (r.tasks || []).filter((t) => t.status !== "Completed" && t.status !== "Cancelled");
-          const overdue = open.filter((t) => t.overdue).length;
-          el.textContent = String(open.length);
-          if (sub) sub.textContent = overdue ? `${overdue} overdue` : "Upcoming & in progress";
+        if (r && r.ok) {
+          const list = r.tasks || [];
+          taskTotal = list.filter((t) => t.status !== "Cancelled").length;
+          taskDone = list.filter((t) => t.status === "Completed").length;
+          const open = taskTotal - taskDone;
+          if (el) el.textContent = String(open);
+          if (sub) sub.textContent = open === 1 ? "Open Task" : "Open Tasks";
+          refreshRing();
         }
       }).catch(() => {});
     }
@@ -223,7 +271,6 @@
   function showLogin(message) {
     dashboardScreen.classList.add("is-hidden");
     loginScreen.classList.remove("is-hidden");
-    closeSidebar();
     if (message) {
       loginError.textContent = message;
       loginError.classList.remove("is-hidden");
@@ -233,19 +280,15 @@
   function showDashboard(session) {
     window.__uafAdminSession = session;
     const displayRole = getDisplayRole(session.role);
-    const welcomeName = document.getElementById("welcome-name");
-    const welcomeRole = document.getElementById("welcome-role");
-    const userLabel = document.getElementById("admin-user-label");
-    const rolePill = document.getElementById("admin-user-role-pill");
-    const initialsEl = document.getElementById("admin-user-initials");
+    const firstName = String(session.name || "Admin").trim().split(/\s+/)[0];
+    const wn = document.getElementById("welcome-name");
+    const wr = document.getElementById("welcome-role");
+    const ul = document.getElementById("admin-user-label");
+    if (wn) wn.textContent = firstName;
+    if (wr) wr.textContent = displayRole;
+    if (ul) ul.textContent = session.name + " · " + displayRole;
 
-    if (welcomeName) welcomeName.textContent = session.name;
-    if (welcomeRole) welcomeRole.textContent = displayRole;
-    if (userLabel) userLabel.textContent = session.name;
-    if (rolePill) rolePill.textContent = displayRole;
-    if (initialsEl) initialsEl.textContent = getInitials(session.name);
-
-    applyRolePermissions(session);
+    renderMenuGrid(session);
     loginScreen.classList.add("is-hidden");
     dashboardScreen.classList.remove("is-hidden");
     activateModule("dashboard");
@@ -256,17 +299,13 @@
     const token = sessionStorage.getItem("uaf_admin_token");
     const savedRole = sessionStorage.getItem("uaf_admin_role");
     if (!token) return showLogin();
-    try {
-      const result = await callApi("adminWhoAmI", { token });
-      if (result.ok) {
-        showDashboard({ token, name: result.name, role: result.role || savedRole || "", permissions: result.permissions || [] });
-      } else {
-        sessionStorage.removeItem("uaf_admin_token");
-        sessionStorage.removeItem("uaf_admin_role");
-        showLogin();
-      }
-    } catch (e) {
-      showLogin("Couldn't reach the server. Please check your connection.");
+    const result = await callApi("adminWhoAmI", { token });
+    if (result && result.ok) {
+      showDashboard({ token, name: result.name, role: result.role || savedRole || "", permissions: result.permissions || [] });
+    } else {
+      sessionStorage.removeItem("uaf_admin_token");
+      sessionStorage.removeItem("uaf_admin_role");
+      showLogin();
     }
   }
 
@@ -281,79 +320,74 @@
       return;
     }
     const submitBtn = loginForm.querySelector('button[type="submit"]');
-    const origLabel = submitBtn.textContent;
-    submitBtn.setAttribute("disabled", "true");
+    const orig = submitBtn.textContent;
+    submitBtn.disabled = true;
     submitBtn.textContent = "Signing in…";
-    try {
-      const result = await callApi("adminLogin", { email, password });
-      if (result.ok) {
-        sessionStorage.setItem("uaf_admin_token", result.token);
-        sessionStorage.setItem("uaf_admin_role", result.role || "");
-        showDashboard({ token: result.token, name: result.name, role: result.role, permissions: result.permissions || [] });
-      } else {
-        loginError.textContent = result.error || "Sign in failed.";
-        loginError.classList.remove("is-hidden");
-      }
-    } catch (err) {
-      loginError.textContent = "Couldn't reach the server. Please check your connection and try again.";
+    const result = await callApi("adminLogin", { email, password });
+    submitBtn.disabled = false;
+    submitBtn.textContent = orig;
+    if (result && result.ok) {
+      sessionStorage.setItem("uaf_admin_token", result.token);
+      sessionStorage.setItem("uaf_admin_role", result.role || "");
+      showDashboard({ token: result.token, name: result.name, role: result.role, permissions: result.permissions || [] });
+    } else {
+      loginError.textContent = (result && result.error) || "Sign in failed.";
       loginError.classList.remove("is-hidden");
-    } finally {
-      submitBtn.removeAttribute("disabled");
-      submitBtn.textContent = origLabel;
     }
   });
 
-  logoutBtn.addEventListener("click", async () => {
+  async function doLogout() {
     const token = sessionStorage.getItem("uaf_admin_token");
     sessionStorage.removeItem("uaf_admin_token");
     sessionStorage.removeItem("uaf_admin_role");
     window.__uafAdminSession = null;
     showLogin();
     if (token) callApi("adminLogout", { token }).catch(() => {});
+  }
+  ["logout-btn", "logout-btn-top"].forEach((id) => {
+    const b = document.getElementById(id);
+    if (b) b.addEventListener("click", doLogout);
   });
 
-  /* ---------- module registry ---------- */
+  /* ---------- module registry & navigation ---------- */
   const moduleRegistry = {};
   window.__uafRegisterAdminModule = function (key, renderFn) {
     moduleRegistry[key] = renderFn;
   };
 
-  function activateModule(key) {
-    closeSidebar();
-    let activeTitle = "Dashboard";
-    document.querySelectorAll(".admin-nav__item[data-module]").forEach((item) => {
-      const isMatch = item.dataset.module === key;
-      item.classList.toggle("is-active", isMatch);
-      if (isMatch) activeTitle = item.dataset.title || item.textContent.trim();
+  function updateDockActive(key) {
+    document.querySelectorAll(".uaf-dock-btn[data-dock]").forEach((btn) => {
+      btn.classList.toggle("is-active", btn.dataset.dock === key);
     });
-    if (topbarTitle) topbarTitle.textContent = activeTitle;
+  }
 
-    const dashboardPanel = document.getElementById("admin-modules");
-    const modulePanel = document.getElementById("admin-module-panel");
-    if (!dashboardPanel || !modulePanel) return;
+  function activateModule(key) {
+    const meta = MENU_TILES.find((m) => m.key === key);
+    if (topbarTitle) topbarTitle.textContent = meta ? meta.fullTitle : "Module";
+    updateDockActive(key);
 
     if (key === "dashboard") {
       dashboardPanel.classList.remove("is-hidden");
-      modulePanel.classList.add("is-hidden");
+      moduleWrap.classList.add("is-hidden");
+      moduleTopbar.classList.add("is-hidden");
       if (window.__uafAdminSession) loadDashboardKpis(window.__uafAdminSession);
+      window.scrollTo({ top: 0, behavior: "smooth" });
       return;
     }
 
     const session = window.__uafAdminSession;
+    dashboardPanel.classList.add("is-hidden");
+    moduleTopbar.classList.remove("is-hidden");
+    moduleWrap.classList.remove("is-hidden");
+
     if (!canAccessModule(session, key)) {
-      dashboardPanel.classList.add("is-hidden");
-      modulePanel.classList.remove("is-hidden");
       modulePanel.innerHTML = `
         <div class="admin-card">
           <h2>Access Restricted</h2>
           <p class="admin-muted">Your current role (${escapeHtml(getDisplayRole(session && session.role))}) does not have access to this module.</p>
-        </div>
-      `;
+        </div>`;
       return;
     }
-
-    dashboardPanel.classList.add("is-hidden");
-    modulePanel.classList.remove("is-hidden");
 
     const renderFn = moduleRegistry[key];
     if (renderFn) {
@@ -366,12 +400,74 @@
   }
   window.__uafActivateModule = activateModule;
 
-  document.querySelectorAll(".admin-nav__item[data-module]").forEach((item) => {
-    item.addEventListener("click", () => activateModule(item.dataset.module));
+  /* ---------- Quick Action Sheet (FAB & Profile) ---------- */
+  const sheet = document.getElementById("uaf-quick-sheet");
+  const sheetTitle = document.getElementById("quick-sheet-title");
+  const sheetBody = document.getElementById("quick-sheet-body");
+  const closeSheet = () => sheet && sheet.classList.add("is-hidden");
+  document.getElementById("quick-sheet-close").addEventListener("click", closeSheet);
+  sheet.addEventListener("click", (e) => { if (e.target === sheet) closeSheet(); });
+
+  function openSheet(title, items) {
+    if (!sheet) return;
+    sheetTitle.textContent = title;
+    sheetBody.innerHTML = items.map((it, idx) =>
+      `<button type="button" class="btn ${it.primary ? "btn--primary" : it.danger ? "btn--danger" : "btn--outline"} btn--full" style="justify-content:flex-start;padding:12px 14px;" data-si="${idx}">${escapeHtml(it.label)}</button>`
+    ).join("");
+    sheetBody.querySelectorAll("[data-si]").forEach((b) => {
+      b.addEventListener("click", () => {
+        closeSheet();
+        const item = items[Number(b.dataset.si)];
+        if (item && item.run) item.run();
+      });
+    });
+    sheet.classList.remove("is-hidden");
+  }
+
+  document.getElementById("dock-fab-btn").addEventListener("click", () => {
+    const s = window.__uafAdminSession;
+    const actions = [
+      { label: "Programs & Submit Results Report", primary: true, run: () => activateModule("programs") }
+    ];
+    if (canAccessModule(s, "communications")) actions.push({ label: "Compose Email (upskillafrica.lr@gmail.com)", run: () => activateModule("communications") });
+    if (canAccessModule(s, "files")) actions.push({ label: "Open / Upload Files & PDF Reports", run: () => activateModule("files") });
+    if (canAccessModule(s, "tasks")) actions.push({ label: "Team Tasks", run: () => activateModule("tasks") });
+    if (canAccessModule(s, "community")) actions.push({ label: "Community Data (OSSC)", run: () => activateModule("community") });
+    openSheet("Quick Actions", actions);
+  });
+
+  document.getElementById("dock-profile-btn").addEventListener("click", () => {
+    const s = window.__uafAdminSession;
+    const items = [];
+    if (isSuperAdmin(s && s.role)) items.push({ label: "Accounts & Access (Super Admin)", primary: true, run: () => activateModule("accounts") });
+    items.push({ label: "Open Public Website", run: () => { window.location.href = (window.UAF_CONFIG && window.UAF_CONFIG.PUBLIC_URL) || "../index.html"; } });
+    items.push({ label: "Refresh Live Data", run: () => { if (s) loadDashboardKpis(s); toast("Syncing with database…"); } });
+    items.push({ label: "Log Out", danger: true, run: doLogout });
+    openSheet(`${(s && s.name) || "Account"} · ${getDisplayRole(s && s.role)}`, items);
+  });
+
+  // Back button, dock tabs, hero bell, live toggle, data-jump
+  document.getElementById("amt-back-btn").addEventListener("click", () => activateModule("dashboard"));
+  document.getElementById("hero-bell-btn").addEventListener("click", () => activateModule("communications"));
+  document.querySelectorAll(".uaf-dock-btn[data-dock]").forEach((btn) => {
+    btn.addEventListener("click", () => activateModule(btn.dataset.dock));
   });
   document.querySelectorAll("[data-jump]").forEach((el) => {
     el.addEventListener("click", () => activateModule(el.dataset.jump));
   });
+
+  // ON / OFF live-sync toggle visual pill
+  let autoSyncOn = true;
+  const syncToggle = document.getElementById("live-sync-toggle");
+  if (syncToggle) {
+    syncToggle.classList.add("is-on");
+    syncToggle.addEventListener("click", () => {
+      autoSyncOn = !autoSyncOn;
+      syncToggle.classList.toggle("is-on", autoSyncOn);
+      toast(autoSyncOn ? "Live database sync enabled." : "Manual sync mode enabled.");
+      if (autoSyncOn && window.__uafAdminSession) loadDashboardKpis(window.__uafAdminSession);
+    });
+  }
 
   restoreSession();
 })();

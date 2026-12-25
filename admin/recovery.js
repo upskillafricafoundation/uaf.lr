@@ -14,12 +14,19 @@
   if (!loginScreen || !loginForm || !pwField) return;
 
   async function callApi(action, payload) {
+    if (window.__uafTeam && window.__uafTeam.callApi) {
+      return window.__uafTeam.callApi(action, payload);
+    }
     const res = await fetch(API_URL, {
       method: "POST",
+      redirect: "follow",
+      cache: "no-store",
       headers: { "Content-Type": "text/plain;charset=utf-8" },
-      body: JSON.stringify(Object.assign({ action }, payload))
+      body: JSON.stringify(Object.assign({ action }, payload || {}))
     });
-    return res.json();
+    const text = await res.text();
+    try { return JSON.parse(text); }
+    catch (_) { return { ok: false, error: "Unexpected server response (HTTP " + res.status + ")." }; }
   }
 
   function esc(s) {

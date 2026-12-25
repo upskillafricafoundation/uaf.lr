@@ -9,7 +9,7 @@
      CACHE BUSTING & INSTANT UPDATE PURGE
      Purges old caches on installed devices to ensure immediate updates
   --------------------------------------------------------- */
-  const CURRENT_BUILD_VER = "2026-12-25-uaf-campaign-drive-v31";
+  const CURRENT_BUILD_VER = "2026-12-25-uaf-campaign-drive-v32";
   try {
     const savedBuild = localStorage.getItem("uaf_app_build_version");
     if (savedBuild !== CURRENT_BUILD_VER) {
@@ -1856,4 +1856,51 @@
   } else {
     initApp();
   }
+  // Wire up mosaic hamburger drawer & inline Main Search bar (v31)
+  try {
+    const burgerBtn = document.getElementById("pub-burger-btn");
+    const drawer = document.getElementById("pub-drawer");
+    const drawerBackdrop = document.getElementById("pub-drawer-backdrop");
+    const drawerClose = document.getElementById("pub-drawer-close");
+
+    function openPubDrawer() {
+      if (drawer) drawer.classList.add("is-open");
+      if (drawerBackdrop) drawerBackdrop.classList.remove("is-hidden");
+    }
+    function closePubDrawer() {
+      if (drawer) drawer.classList.remove("is-open");
+      if (drawerBackdrop) drawerBackdrop.classList.add("is-hidden");
+    }
+
+    if (burgerBtn) burgerBtn.addEventListener("click", openPubDrawer);
+    if (drawerClose) drawerClose.addEventListener("click", closePubDrawer);
+    if (drawerBackdrop) drawerBackdrop.addEventListener("click", closePubDrawer);
+    document.querySelectorAll("[data-close-drawer]").forEach((el) => {
+      el.addEventListener("click", closePubDrawer);
+    });
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape") closePubDrawer();
+    });
+
+    // Inline "Main Search" -> opens global search modal prefilled with query
+    const mosaicForm = document.getElementById("pub-mosaic-search-form");
+    const mosaicInput = document.getElementById("pub-mosaic-search-input");
+    if (mosaicForm) {
+      mosaicForm.addEventListener("submit", (e) => {
+        e.preventDefault();
+        const q = mosaicInput ? mosaicInput.value.trim() : "";
+        const trigger = document.getElementById("header-search-btn");
+        if (trigger) trigger.click();
+        setTimeout(() => {
+          const globalInput = document.getElementById("global-search-input");
+          if (globalInput && q) {
+            globalInput.value = q;
+            globalInput.dispatchEvent(new Event("input", { bubbles: true }));
+          }
+          if (globalInput) globalInput.focus();
+        }, 50);
+      });
+    }
+  } catch (_) {}
+
 })();

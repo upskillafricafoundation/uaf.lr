@@ -5,11 +5,11 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
 <title>UAF Impact — Admin Portal</title>
 <meta name="robots" content="noindex, nofollow" />
-<meta name="theme-color" content="#002169" />
-<link rel="manifest" href="manifest.webmanifest?v=31" />
-<link rel="icon" href="icons/favicon-32.png?v=31" sizes="32x32" type="image/png" />
-<link rel="icon" href="icons/favicon-16.png?v=31" sizes="16x16" type="image/png" />
-<link rel="apple-touch-icon" href="icons/apple-touch-icon.png?v=31" />
+<meta name="theme-color" content="#2874CF" />
+<link rel="manifest" href="manifest.webmanifest?v=32" />
+<link rel="icon" href="icons/favicon-32.png?v=32" sizes="32x32" type="image/png" />
+<link rel="icon" href="icons/favicon-16.png?v=32" sizes="16x16" type="image/png" />
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png?v=32" />
 <meta name="apple-mobile-web-app-capable" content="yes" />
 <meta name="mobile-web-app-capable" content="yes" />
 <meta name="apple-mobile-web-app-title" content="UAF Admin" />
@@ -17,9 +17,9 @@
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet" />
-<link rel="stylesheet" href="admin.css?v=31" />
+<link rel="stylesheet" href="admin.css?v=32" />
 </head>
-<body>
+<body class="admin-app-body">
 
 <div id="admin-shell">
 
@@ -27,10 +27,10 @@
   <div id="login-screen" class="admin-center">
     <form id="login-form" class="admin-card admin-card--login" novalidate>
       <div class="admin-login__head">
-        <img src="assets/uaf-logo.png?v=31" alt="Upskill Africa Foundation" class="admin-login__logo" />
+        <img src="assets/uaf-logo.png?v=32" alt="Upskill Africa Foundation" class="admin-login__logo" />
         <h1>UAF Impact Portal</h1>
         <p class="admin-login__tagline">Inclusive Education for All</p>
-        <p class="admin-login__sub">Authorized administrator &amp; staff workspace. Sessions stay private and are never cached offline.</p>
+        <p class="admin-login__sub">Authorized administrator &amp; staff workspace. Every record syncs directly with the database.</p>
       </div>
 
       <div class="form-field">
@@ -51,213 +51,195 @@
       <div id="login-error" class="admin-error is-hidden"></div>
       <button type="submit" class="btn btn--primary btn--full" style="padding:11px 16px;font-size:14px;">Sign in to Portal</button>
       <button type="button" class="btn btn--outline btn--full js-install-admin is-hidden" style="margin-top:10px;">
-        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
-        Install Admin App
+        ⬇ Install Admin App
       </button>
       <p id="ios-install-hint" class="admin-muted is-hidden" style="font-size:12px;text-align:center;margin:10px 0 0;">On iPhone / iPad: tap <strong>Share</strong>, then <strong>Add to Home Screen</strong>.</p>
 
       <div class="admin-login__divider"></div>
       <div style="text-align:center;">
-        <a href="../index.html#/menu" data-public-link class="btn btn--outline btn--sm">
-          ← Public Website Menu
-        </a>
+        <a href="../index.html#/menu" data-public-link class="btn btn--outline btn--sm">← Public Website Menu</a>
       </div>
     </form>
   </div>
 
-  <!-- ============ AUTHENTICATED SHELL ============ -->
-  <div id="dashboard-screen" class="is-hidden">
+  <!-- ============ AUTHENTICATED SHELL (Reference Menu App Layout) ============ -->
+  <div id="dashboard-screen" class="is-hidden admin-mobile-shell">
 
-    <!-- Sidebar -->
-    <aside class="admin-sidebar" id="admin-sidebar">
-      <div class="admin-sidebar__brand">
-        <img src="assets/uaf-logo.png?v=31" alt="UAF" class="admin-sidebar__logo" />
-        <div class="admin-brand__text">
-          <div class="admin-brand__title">UAF Impact</div>
-          <div class="admin-brand__sub">Admin Portal</div>
+    <!-- INNER MODULE TOPBAR (shown when viewing a specific module) -->
+    <header class="admin-module-topbar is-hidden" id="admin-module-topbar">
+      <button type="button" class="amt-back" id="amt-back-btn" aria-label="Back to Main Menu">
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>
+        <span>Menu</span>
+      </button>
+      <h1 class="amt-title" id="topbar-title">Module</h1>
+      <div class="amt-actions">
+        <a href="../index.html#/menu" data-public-link class="amt-pill hide-mobile">Public Site</a>
+        <button type="button" id="logout-btn-top" class="amt-pill amt-pill--ghost">Log out</button>
+      </div>
+    </header>
+
+    <!-- ============ DASHBOARD HOME (Reference Sample Image 2) ============ -->
+    <section id="admin-modules" class="uaf-app-home">
+
+      <!-- Curved Blue Hero Header -->
+      <div class="uaf-app-hero">
+        <div class="uaf-app-hero__inner">
+          <div class="uaf-app-hero__row">
+            <div class="uaf-app-user">
+              <img src="assets/uaf-logo.png?v=32" alt="UAF" class="uaf-app-avatar" />
+              <div class="uaf-app-user__text">
+                <div class="uaf-app-greeting">Hello <span id="welcome-name">Admin</span>,</div>
+                <div class="uaf-app-role"><span id="welcome-role">Super Admin</span> · UAF Impact</div>
+              </div>
+            </div>
+            <div class="uaf-app-hero__controls">
+              <button type="button" class="uaf-toggle-pill" id="live-sync-toggle" title="Toggle auto-refresh">
+                <span class="uaf-toggle-pill__on" id="sync-on-lbl">ON</span>
+                <span class="uaf-toggle-pill__off" id="sync-off-lbl">OFF</span>
+              </button>
+              <button type="button" class="uaf-bell-btn" id="hero-bell-btn" aria-label="Notifications" title="Unread mail & notifications">
+                <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor">
+                  <path d="M12 22c1.1 0 2-.9 2-2h-4a2 2 0 0 0 2 2zm6-6v-5c0-3.07-1.64-5.64-4.5-6.32V4a1.5 1.5 0 0 0-3 0v.68C7.63 5.36 6 7.92 6 11v5l-2 2v1h16v-1l-2-2z"/>
+                </svg>
+                <span class="uaf-bell-dot is-hidden" id="hero-bell-dot"></span>
+              </button>
+            </div>
+          </div>
         </div>
-        <button type="button" class="admin-sidebar__close" id="sidebar-close-btn" aria-label="Close navigation">&times;</button>
       </div>
 
-      <nav class="admin-nav" aria-label="Admin Modules">
-        <div class="admin-nav__group-label">Overview</div>
-        <div class="admin-nav__item is-active" data-module="dashboard" data-title="Dashboard">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/></svg>
-          <span>Dashboard</span>
+      <!-- Dark Navy Overlapping Progress Card -->
+      <div class="uaf-app-progress-wrap">
+        <div class="uaf-progress-card">
+          <div class="uaf-progress-card__ring">
+            <svg viewBox="0 0 100 100" class="uaf-ring-svg">
+              <circle cx="50" cy="50" r="40" class="uaf-ring-bg" />
+              <circle cx="50" cy="50" r="40" class="uaf-ring-fg" id="progress-ring-fg" stroke-dasharray="251.2" stroke-dashoffset="251.2" />
+            </svg>
+            <div class="uaf-ring-label" id="progress-pct">0%</div>
+          </div>
+          <div class="uaf-progress-card__info">
+            <div class="uaf-progress-card__kicker">Program &amp; Task Progress</div>
+            <div class="uaf-progress-card__stat">
+              <span class="uaf-green" id="prog-done-num">0</span> of <span id="prog-total-num">0</span> <span class="uaf-muted-light">Completed</span>
+            </div>
+            <div class="uaf-mini-bar">
+              <div class="uaf-mini-bar__fill" id="progress-mini-bar" style="width:0%"></div>
+            </div>
+            <div class="uaf-progress-card__sub" id="progress-sub-text">Synced live with database</div>
+          </div>
         </div>
-
-        <div class="admin-nav__group-label">Programs &amp; Files</div>
-        <div class="admin-nav__item" data-module="programs" data-title="UAF Programs & Projects">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>
-          <span>UAF Programs</span>
-        </div>
-        <div class="admin-nav__item" data-module="files" data-title="Files & Reports">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="8" y1="13" x2="16" y2="13"/><line x1="8" y1="17" x2="13" y2="17"/></svg>
-          <span>Files &amp; Reports</span>
-        </div>
-        <div class="admin-nav__item" data-module="tasks" data-title="Tasks">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 11 12 14 22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
-          <span>Tasks</span>
-        </div>
-
-        <div class="admin-nav__group-label">Operations</div>
-        <div class="admin-nav__item" data-module="community" data-title="Community Data">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
-          <span>Community Data</span>
-        </div>
-        <div class="admin-nav__item" data-module="empowerment" data-title="Empowerment Data">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="5"/><path d="M20 21a8 8 0 1 0-16 0"/></svg>
-          <span>Empowerment Data</span>
-        </div>
-        <div class="admin-nav__item" data-module="donations" data-title="Donations">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>
-          <span>Donations</span>
-        </div>
-        <div class="admin-nav__item" data-module="stories" data-title="Stories & Evidence">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
-          <span>Stories &amp; Evidence</span>
-        </div>
-        <div class="admin-nav__item" data-module="partnerships" data-title="Partnerships">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="8.5" cy="7" r="4"/><line x1="20" y1="8" x2="20" y2="14"/><line x1="23" y1="11" x2="17" y2="11"/></svg>
-          <span>Partnerships</span>
-        </div>
-
-        <div class="admin-nav__group-label">Communications</div>
-        <div class="admin-nav__item" data-module="communications" data-title="Communications">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/></svg>
-          <span>Communications</span>
-          <span class="admin-nav__badge is-hidden" id="nav-mail-badge">0</span>
-        </div>
-
-        <div class="admin-nav__group-label" data-group="system">System</div>
-        <div class="admin-nav__item" data-module="accounts" data-title="Accounts & Access">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
-          <span>Accounts &amp; Access</span>
-        </div>
-      </nav>
-
-      <div class="admin-sidebar__footer">
-        <div>Official Mailbox</div>
-        <div class="admin-sidebar__mail">
-          <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/></svg>
-          <span>upskillafrica.lr@gmail.com</span>
-        </div>
+        <button type="button" class="uaf-continue-cta" data-jump="programs">
+          <span>Open Programs</span>
+          <span class="uaf-continue-cta__arrow">→</span>
+        </button>
       </div>
-    </aside>
-    <div class="admin-sidebar-backdrop" id="sidebar-backdrop"></div>
 
-    <!-- Main Workspace -->
-    <div class="admin-workspace">
-      <header class="admin-header">
-        <div class="admin-topbar__left">
-          <button type="button" class="admin-menu-toggle" id="sidebar-open-btn" aria-label="Open menu">
-            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
-          </button>
-          <h1 class="admin-topbar__title" id="topbar-title">Dashboard</h1>
+      <!-- Main Menu 4-Column Soft-Blue Tile Grid -->
+      <div class="uaf-app-content">
+        <div class="uaf-menu-head">
+          <h2>Main Menu</h2>
+          <span class="uaf-menu-mail">upskillafrica.lr@gmail.com</span>
         </div>
-        <div class="admin-header__user">
-          <button type="button" class="btn btn--outline btn--sm js-install-admin is-hidden">⬇ Install app</button>
-          <a href="../index.html#/menu" data-public-link class="btn btn--outline btn--sm hide-mobile">← Public Site</a>
-          <div class="admin-user-chip">
-            <div class="admin-user-avatar" id="admin-user-initials">UA</div>
-            <div class="admin-user-meta">
-              <span class="admin-user-name" id="admin-user-label"></span>
-              <span class="admin-user-role" id="admin-user-role-pill"></span>
-            </div>
-          </div>
-          <button id="logout-btn" class="btn btn--outline btn--sm">Log out</button>
+
+        <div class="uaf-tile-grid" id="dash-modules-grid"></div>
+
+        <div class="uaf-grid-dots" aria-hidden="true">
+          <span class="is-active"></span>
+          <span></span>
+          <span></span>
         </div>
-      </header>
 
-      <main class="admin-content">
-        <!-- Dashboard Home -->
-        <section id="admin-modules">
-          <div class="dash-hero">
-            <div class="dash-hero__left">
-              <img src="assets/uaf-logo.png?v=31" alt="Upskill Africa Foundation" class="dash-hero__logo" />
-              <div>
-                <h2>Welcome back, <span id="welcome-name">Administrator</span></h2>
-                <p>Signed in as <strong id="welcome-role"></strong> · Manage programs, review submitted expectation reports &amp; PDFs, handle <strong>upskillafrica.lr@gmail.com</strong> mail, and oversee community impact.</p>
-              </div>
-            </div>
-            <div class="dash-hero__actions">
-              <button type="button" class="dash-hero__btn" data-jump="programs">Open Programs</button>
-              <button type="button" class="dash-hero__btn dash-hero__btn--ghost" data-jump="communications">Open Mailbox</button>
-            </div>
+        <!-- Compact Quick Summary Strip (Live DB counts) -->
+        <div class="uaf-summary-strip">
+          <div class="uaf-sum-chip" data-jump="programs">
+            <strong id="kpi-programs">—</strong>
+            <span id="kpi-programs-sub">Programs</span>
           </div>
-
-          <div class="dash-kpi-grid" id="dash-kpi-grid">
-            <div class="kpi-card" data-jump="programs">
-              <div>
-                <div class="kpi-card__label">Programs &amp; Projects</div>
-                <div class="kpi-card__value" id="kpi-programs">—</div>
-                <div class="kpi-card__sub" id="kpi-programs-sub">Active &amp; assigned</div>
-              </div>
-              <div class="kpi-card__icon">
-                <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>
-              </div>
-            </div>
-            <div class="kpi-card" data-jump="files">
-              <div>
-                <div class="kpi-card__label">Files &amp; PDF Reports</div>
-                <div class="kpi-card__value" id="kpi-files">—</div>
-                <div class="kpi-card__sub">Archived in database</div>
-              </div>
-              <div class="kpi-card__icon kpi-card__icon--green">
-                <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
-              </div>
-            </div>
-            <div class="kpi-card" data-jump="communications">
-              <div>
-                <div class="kpi-card__label">Unread Emails</div>
-                <div class="kpi-card__value" id="kpi-unread">—</div>
-                <div class="kpi-card__sub">upskillafrica.lr@gmail.com</div>
-              </div>
-              <div class="kpi-card__icon kpi-card__icon--red">
-                <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/></svg>
-              </div>
-            </div>
-            <div class="kpi-card" data-jump="tasks">
-              <div>
-                <div class="kpi-card__label">Active Tasks</div>
-                <div class="kpi-card__value" id="kpi-tasks">—</div>
-                <div class="kpi-card__sub" id="kpi-tasks-sub">Upcoming &amp; in progress</div>
-              </div>
-              <div class="kpi-card__icon kpi-card__icon--amber">
-                <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 11 12 14 22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
-              </div>
-            </div>
+          <div class="uaf-sum-chip" data-jump="files">
+            <strong id="kpi-files">—</strong>
+            <span>PDF Files</span>
           </div>
+          <div class="uaf-sum-chip" data-jump="communications">
+            <strong id="kpi-unread">—</strong>
+            <span>Unread Mail</span>
+          </div>
+          <div class="uaf-sum-chip" data-jump="tasks">
+            <strong id="kpi-tasks">—</strong>
+            <span id="kpi-tasks-sub">Active Tasks</span>
+          </div>
+        </div>
 
-          <h3 class="dash-section-title">Quick Access Modules</h3>
-          <div class="dash-modules-grid" id="dash-modules-grid"></div>
-        </section>
+        <!-- Hidden legacy compat IDs so any older scripts never throw null errors -->
+        <span id="admin-user-label" class="is-hidden"></span>
+        <span id="admin-user-role-pill" class="is-hidden"></span>
+        <span id="admin-user-initials" class="is-hidden"></span>
+        <span id="nav-mail-badge" class="is-hidden"></span>
+      </div>
+    </section>
 
-        <!-- Dynamic module container -->
-        <section id="admin-module-panel" class="is-hidden"></section>
-      </main>
+    <!-- ============ DYNAMIC MODULE PANEL ============ -->
+    <main class="admin-content is-hidden" id="admin-module-wrap">
+      <section id="admin-module-panel"></section>
+    </main>
+
+    <!-- ============ FLOATING BOTTOM NAVIGATION DOCK WITH CENTER FAB ============ -->
+    <nav class="uaf-bottom-dock" aria-label="Primary Navigation">
+      <button type="button" class="uaf-dock-btn is-active" data-dock="dashboard" aria-label="Home">
+        <svg viewBox="0 0 24 24" width="23" height="23" fill="currentColor"><path d="M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z"/></svg>
+        <span class="uaf-dock-dot"></span>
+      </button>
+      <button type="button" class="uaf-dock-btn" data-dock="files" aria-label="Files & Search">
+        <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+      </button>
+      <div class="uaf-dock-center">
+        <button type="button" class="uaf-dock-fab" id="dock-fab-btn" aria-label="Quick Actions" title="Quick Actions">
+          <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+        </button>
+      </div>
+      <button type="button" class="uaf-dock-btn" data-dock="communications" aria-label="Mailbox">
+        <svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor"><path d="M20 4H4c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 4-8 5-8-5V6l8 5 8-5v2z"/></svg>
+        <span class="uaf-dock-badge is-hidden" id="dock-mail-badge">0</span>
+      </button>
+      <button type="button" class="uaf-dock-btn" id="dock-profile-btn" aria-label="Account & Menu">
+        <svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor"><path d="M12 12c2.7 0 5-2.3 5-5s-2.3-5-5-5-5 2.3-5 5 2.3 5 5 5zm0 2c-3.3 0-10 1.7-10 5v3h20v-3c0-3.3-6.7-5-10-5z"/></svg>
+      </button>
+    </nav>
+
+    <!-- ============ QUICK ACTION SHEET (Center FAB & Profile) ============ -->
+    <div class="admin-modal-overlay is-hidden" id="uaf-quick-sheet">
+      <div class="admin-modal" style="max-width:380px;">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+          <h3 style="margin:0;" id="quick-sheet-title">Quick Actions</h3>
+          <button type="button" class="btn btn--outline btn--sm" id="quick-sheet-close">✕</button>
+        </div>
+        <div id="quick-sheet-body" style="display:flex;flex-direction:column;gap:8px;"></div>
+      </div>
     </div>
+
+    <!-- Keep logout-btn ID bound safely -->
+    <button id="logout-btn" class="is-hidden" aria-hidden="true"></button>
 
   </div>
 </div>
 
 <div class="uaf-toast-wrap" id="uaf-toast-wrap" aria-live="polite"></div>
 
-<script src="config.js?v=31"></script>
-<script src="admin.js?v=31"></script>
-<script src="admin-tools.js?v=31"></script>
-<script src="team-common.js?v=31"></script>
-<script src="community.js?v=31"></script>
-<script src="programs-hub.js?v=31"></script>
-<script src="files.js?v=31"></script>
-<script src="donations.js?v=31"></script>
-<script src="stories.js?v=31"></script>
-<script src="empowerment.js?v=31"></script>
-<script src="partnerships.js?v=31"></script>
-<script src="tasks.js?v=31"></script>
-<script src="communications.js?v=31"></script>
-<script src="accounts.js?v=31"></script>
-<script src="recovery.js?v=31"></script>
-<script src="pwa.js?v=31"></script>
+<script src="config.js?v=32"></script>
+<script src="admin.js?v=32"></script>
+<script src="admin-tools.js?v=32"></script>
+<script src="team-common.js?v=32"></script>
+<script src="community.js?v=32"></script>
+<script src="programs-hub.js?v=32"></script>
+<script src="files.js?v=32"></script>
+<script src="donations.js?v=32"></script>
+<script src="stories.js?v=32"></script>
+<script src="empowerment.js?v=32"></script>
+<script src="partnerships.js?v=32"></script>
+<script src="tasks.js?v=32"></script>
+<script src="communications.js?v=32"></script>
+<script src="accounts.js?v=32"></script>
+<script src="recovery.js?v=32"></script>
+<script src="pwa.js?v=32"></script>
 </body>
 </html>

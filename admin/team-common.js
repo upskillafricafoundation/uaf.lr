@@ -9,12 +9,47 @@
   const API_URL = (window.UAF_CONFIG && window.UAF_CONFIG.API_URL) || "";
 
   async function callApi(action, payload) {
-    const res = await fetch(API_URL, {
-      method: "POST",
-      headers: { "Content-Type": "text/plain;charset=utf-8" },
-      body: JSON.stringify(Object.assign({ action }, payload))
-    });
-    return res.json();
+    if (!API_URL) {
+      return { ok: false, error: "API_URL is not configured in admin/config.js." };
+    }
+    const ctrl = (typeof AbortController !== "undefined") ? new AbortController() : null;
+    const timer = ctrl ? setTimeout(() => ctrl.abort(), 35000) : null;
+    try {
+      const res = await fetch(API_URL, {
+        method: "POST",
+        redirect: "follow",
+        cache: "no-store",
+        headers: { "Content-Type": "text/plain;charset=utf-8" },
+        body: JSON.stringify(Object.assign({ action }, payload || {})),
+        signal: ctrl ? ctrl.signal : undefined
+      });
+      const text = await res.text();
+      if (!res.ok) {
+        return {
+          ok: false,
+          error: `Server responded with HTTP ${res.status}. Verify your Apps Script Web App deployment (executeAs: USER_DEPLOYING, access: ANYONE_ANONYMOUS).`
+        };
+      }
+      try {
+        return JSON.parse(text);
+      } catch (parseErr) {
+        const snippet = String(text || "").replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim().slice(0, 140);
+        return {
+          ok: false,
+          error: "Server returned an unexpected response (not JSON). Redeploy Apps Script as a New version and run authorizeMailbox() & updateDatabase()." + (snippet ? " [" + snippet + "]" : "")
+        };
+      }
+    } catch (err) {
+      if (err && err.name === "AbortError") {
+        return { ok: false, error: "Request timed out. The server took too long to respond — please try again." };
+      }
+      return {
+        ok: false,
+        error: "Could not reach the server. Check your internet connection and verify the Apps Script Web App deployment is live."
+      };
+    } finally {
+      if (timer) clearTimeout(timer);
+    }
   }
 
   function esc(s) {

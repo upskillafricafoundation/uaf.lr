@@ -93,6 +93,7 @@
             return `<button type="button" class="uaf-tab ${x[0] === S.tab ? "is-active" : ""}" data-tab="${x[0]}">${x[1]}${b}</button>`;
           }).join("")}
         </div>
+        ${S.info && S.info.gmailError ? `<div class="admin-error" style="margin-top:12px;margin-bottom:0;">${esc(S.info.gmailError)}</div>` : ""}
         ${S.msg ? `<div class="admin-flash admin-flash--success" style="margin-top:12px;margin-bottom:0;">${esc(S.msg)}</div>` : ""}
       </div>
       <div id="cm-body" style="margin-top:14px;"></div>`;
