@@ -31,7 +31,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet" />
 <link rel="stylesheet" href="styles.css?v=32" />
-<link rel="stylesheet" href="theme-v31.css?v=32" />
+<link rel="stylesheet" href="theme-v31.css?v=34" />
 </head>
 <body>
 
@@ -62,7 +62,9 @@
   <div class="pub-drawer-backdrop is-hidden" id="pub-drawer-backdrop"></div>
   <aside class="pub-drawer" id="pub-drawer" aria-label="Navigation Drawer">
     <div class="pub-drawer__head">
-      <img src="assets/uaf-logo.png?v=32" alt="UAF" class="pub-drawer__logo" />
+      <a href="admin/" id="drawer-uaf-logo-link" class="uaf-logo-stealth-link" aria-label="Upskill Africa Foundation" title="Upskill Africa Foundation">
+        <img src="assets/uaf-logo.png?v=32" alt="UAF" class="pub-drawer__logo" />
+      </a>
       <div>
         <div class="pub-drawer__title">Upskill Africa Foundation</div>
         <div class="pub-drawer__sub">Inclusive Education for All</div>
@@ -77,7 +79,6 @@
       <button type="button" class="pub-drawer__item" data-goto="request-data" data-close-drawer>Request Data</button>
       <button type="button" class="pub-drawer__item" data-goto="submit-ossc" data-close-drawer>Identify OSSC</button>
       <div class="pub-drawer__divider"></div>
-      <a href="admin/" class="pub-drawer__item pub-drawer__item--accent">Staff / Admin Portal →</a>
       <button type="button" class="pub-drawer__item" id="drawer-install-btn" data-action="install">⬇ Install App</button>
     </nav>
     <div class="pub-drawer__foot">
@@ -124,102 +125,98 @@
           </form>
         </div>
 
-        <!-- Edge-to-Edge 2x3 Seamless Tile Grid -->
+        <!-- Edge-to-Edge 2x3 Seamless Tile Grid (UAF Blue, Red & White) -->
         <div class="pub-mosaic-grid" role="navigation" aria-label="UAF Campaign Drive Menu">
 
-          <!-- 1. Campaigns & Stories -->
+          <!-- 1. Campaigns & Stories (UAF Royal Navy) -->
           <button type="button" class="pub-tile pub-tile--1" data-goto="donate">
             <div class="pub-tile__icon">
               <svg viewBox="0 0 64 64" fill="none">
-                <rect x="10" y="10" width="44" height="44" rx="14" fill="#3B3347"/>
-                <rect x="17" y="17" width="12" height="12" rx="3" fill="#F09A6A"/>
-                <path d="M23 20v6M20 23h6" stroke="#3B3347" stroke-width="2.6" stroke-linecap="round"/>
-                <rect x="35" y="17" width="12" height="12" rx="3" fill="#D59A9E"/>
-                <path d="M38 23h6" stroke="#3B3347" stroke-width="2.6" stroke-linecap="round"/>
-                <rect x="17" y="35" width="12" height="12" rx="3" fill="#E8B98E"/>
-                <path d="M20.5 38.5l5 5M25.5 38.5l-5 5" stroke="#3B3347" stroke-width="2.4" stroke-linecap="round"/>
-                <rect x="35" y="35" width="12" height="12" rx="3" fill="#FFF3E6"/>
-                <path d="M38 40h6M38 43h6" stroke="#3B3347" stroke-width="2.4" stroke-linecap="round"/>
+                <rect x="10" y="10" width="44" height="44" rx="14" fill="#FFFFFF"/>
+                <rect x="17" y="17" width="12" height="12" rx="3" fill="#E01A22"/>
+                <path d="M23 20v6M20 23h6" stroke="#FFFFFF" stroke-width="2.6" stroke-linecap="round"/>
+                <rect x="35" y="17" width="12" height="12" rx="3" fill="#002169"/>
+                <path d="M38 23h6" stroke="#FFFFFF" stroke-width="2.6" stroke-linecap="round"/>
+                <rect x="17" y="35" width="12" height="12" rx="3" fill="#0A3D91"/>
+                <path d="M20.5 38.5l5 5M25.5 38.5l-5 5" stroke="#FFFFFF" stroke-width="2.4" stroke-linecap="round"/>
+                <rect x="35" y="35" width="12" height="12" rx="3" fill="#DCE8FC"/>
+                <path d="M38 40h6M38 43h6" stroke="#002169" stroke-width="2.4" stroke-linecap="round"/>
               </svg>
             </div>
             <span class="pub-tile__label">Campaigns &amp; Stories</span>
           </button>
 
-          <!-- 2. NIC Statistics -->
+          <!-- 2. NIC Statistics (original clipboard icon maintained) -->
           <button type="button" class="pub-tile pub-tile--2" data-goto="statistics">
             <div class="pub-tile__icon">
-              <svg viewBox="0 0 64 64" fill="none">
-                <rect x="8" y="12" width="48" height="40" rx="4" fill="#463D52"/>
-                <rect x="12" y="16" width="5" height="5" rx="1" fill="#7D728A"/>
-                <rect x="12" y="25" width="5" height="5" rx="1" fill="#7D728A"/>
-                <rect x="12" y="34" width="5" height="5" rx="1" fill="#7D728A"/>
-                <rect x="12" y="43" width="5" height="5" rx="1" fill="#7D728A"/>
-                <rect x="47" y="16" width="5" height="5" rx="1" fill="#7D728A"/>
-                <rect x="47" y="25" width="5" height="5" rx="1" fill="#7D728A"/>
-                <rect x="47" y="34" width="5" height="5" rx="1" fill="#7D728A"/>
-                <rect x="47" y="43" width="5" height="5" rx="1" fill="#7D728A"/>
-                <rect x="21" y="33" width="6" height="14" rx="1.5" fill="#F4C7A1"/>
-                <rect x="29" y="25" width="6" height="22" rx="1.5" fill="#E3977C"/>
-                <rect x="37" y="19" width="6" height="28" rx="1.5" fill="#FFF3E6"/>
+              <svg viewBox="0 0 64 64" fill="none" stroke="#FFFFFF" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M24 14h16V8a2 2 0 00-2-2H26a2 2 0 00-2 2v6z"/>
+                <rect x="15" y="14" width="34" height="42" rx="4"/>
+                <path d="M21 26l3 3 5-5"/>
+                <path d="M33 27h10"/>
+                <path d="M21 36l3 3 5-5"/>
+                <path d="M33 37h10"/>
+                <path d="M21 46l3 3 5-5"/>
+                <path d="M33 47h10"/>
               </svg>
             </div>
             <span class="pub-tile__label">NIC Statistics</span>
           </button>
 
-          <!-- 3. UAF Programs and Impact -->
+          <!-- 3. UAF Programs and Impact (UAF Crimson Red) -->
           <button type="button" class="pub-tile pub-tile--3" data-goto="impact-drive">
             <div class="pub-tile__icon">
               <svg viewBox="0 0 64 64" fill="none">
-                <rect x="11" y="20" width="42" height="30" rx="6" fill="#FCE9D8"/>
-                <path d="M23 20l4-6h10l4 6H23z" fill="#EBC8AD"/>
-                <circle cx="32" cy="35" r="10" fill="#594B5C"/>
-                <circle cx="32" cy="35" r="6" fill="#FCE9D8"/>
-                <circle cx="32" cy="35" r="3" fill="#594B5C"/>
-                <rect x="39" y="12" width="14" height="14" rx="4" fill="#F29F74"/>
-                <circle cx="46" cy="19" r="3.2" fill="#FFF8F0"/>
+                <rect x="11" y="20" width="42" height="30" rx="6" fill="#FFFFFF"/>
+                <path d="M23 20l4-6h10l4 6H23z" fill="#DCE8FC"/>
+                <circle cx="32" cy="35" r="10" fill="#002169"/>
+                <circle cx="32" cy="35" r="6" fill="#FFFFFF"/>
+                <circle cx="32" cy="35" r="3" fill="#E01A22"/>
+                <rect x="39" y="12" width="14" height="14" rx="4" fill="#002169"/>
+                <circle cx="46" cy="19" r="3.2" fill="#FFFFFF"/>
               </svg>
             </div>
             <span class="pub-tile__label">UAF Programs &amp; Impact</span>
           </button>
 
-          <!-- 4. Request Data -->
+          <!-- 4. Request Data (UAF Deep Crimson) -->
           <button type="button" class="pub-tile pub-tile--4" data-goto="request-data">
             <div class="pub-tile__icon">
               <svg viewBox="0 0 64 64" fill="none">
-                <rect x="13" y="22" width="38" height="28" rx="6" fill="#524658"/>
-                <path d="M40 22l9-8" stroke="#524658" stroke-width="3.5" stroke-linecap="round"/>
-                <circle cx="49" cy="14" r="3.5" fill="#F4A87B"/>
-                <rect x="19" y="28" width="18" height="16" rx="2.5" fill="#FFF1E2"/>
-                <path d="M22 33h12M22 37h12M22 41h8" stroke="#524658" stroke-width="2" stroke-linecap="round"/>
-                <circle cx="43" cy="33" r="3" fill="#F4A87B"/>
-                <circle cx="43" cy="41" r="3" fill="#D99899"/>
+                <rect x="13" y="22" width="38" height="28" rx="6" fill="#FFFFFF"/>
+                <path d="M40 22l9-8" stroke="#FFFFFF" stroke-width="3.5" stroke-linecap="round"/>
+                <circle cx="49" cy="14" r="3.5" fill="#DCE8FC"/>
+                <rect x="19" y="28" width="18" height="16" rx="2.5" fill="#EEF4FF"/>
+                <path d="M22 33h12M22 37h12M22 41h8" stroke="#002169" stroke-width="2" stroke-linecap="round"/>
+                <circle cx="43" cy="33" r="3" fill="#002169"/>
+                <circle cx="43" cy="41" r="3" fill="#E01A22"/>
               </svg>
             </div>
             <span class="pub-tile__label">Request Data</span>
           </button>
 
-          <!-- 5. Identify OSSC -->
+          <!-- 5. Identify OSSC (Crisp White) -->
           <button type="button" class="pub-tile pub-tile--5" data-goto="submit-ossc">
             <div class="pub-tile__icon">
               <svg viewBox="0 0 64 64" fill="none">
-                <path d="M10 34l10-5 10 5 10-5 14 7v16l-14-7-10 5-10-5-10 5V34z" fill="#635769"/>
-                <path d="M20 29v16M30 34v16M40 29v16" stroke="#FCE0CB" stroke-width="2" stroke-opacity="0.7"/>
-                <path d="M36 10c-7.2 0-13 5.5-13 12.4 0 8.5 13 21.6 13 21.6s13-13.1 13-21.6C49 15.5 43.2 10 36 10z" fill="#463C4D"/>
-                <circle cx="36" cy="22" r="5" fill="#FCE9D8"/>
+                <path d="M10 34l10-5 10 5 10-5 14 7v16l-14-7-10 5-10-5-10 5V34z" fill="#0A3D91"/>
+                <path d="M20 29v16M30 34v16M40 29v16" stroke="#FFFFFF" stroke-width="2" stroke-opacity="0.7"/>
+                <path d="M36 10c-7.2 0-13 5.5-13 12.4 0 8.5 13 21.6 13 21.6s13-13.1 13-21.6C49 15.5 43.2 10 36 10z" fill="#E01A22"/>
+                <circle cx="36" cy="22" r="5" fill="#FFFFFF"/>
               </svg>
             </div>
             <span class="pub-tile__label">Identify OSSC</span>
           </button>
 
-          <!-- 6. Donate / Install App & Portal -->
+          <!-- 6. Donate & Support (Soft Ice Blue) -->
           <button type="button" class="pub-tile pub-tile--6" id="mosaic-portal-tile" data-goto="donate">
             <div class="pub-tile__icon">
               <svg viewBox="0 0 64 64" fill="none">
-                <rect x="11" y="13" width="42" height="30" rx="6" fill="#6D5F6E"/>
-                <rect x="16" y="18" width="32" height="20" rx="3" fill="#4F4452"/>
-                <path d="M32 34s-8-4.7-8-9.8c0-2.5 2-4.4 4.3-4.4 1.5 0 2.9.8 3.7 2 .8-1.2 2.2-2 3.7-2 2.3 0 4.3 1.9 4.3 4.4 0 5.1-8 9.8-8 9.8z" fill="#F29F74"/>
-                <rect x="27" y="43" width="10" height="5" fill="#6D5F6E"/>
-                <rect x="20" y="48" width="24" height="4" rx="2" fill="#6D5F6E"/>
+                <rect x="11" y="13" width="42" height="30" rx="6" fill="#002169"/>
+                <rect x="16" y="18" width="32" height="20" rx="3" fill="#0A3D91"/>
+                <path d="M32 34s-8-4.7-8-9.8c0-2.5 2-4.4 4.3-4.4 1.5 0 2.9.8 3.7 2 .8-1.2 2.2-2 3.7-2 2.3 0 4.3 1.9 4.3 4.4 0 5.1-8 9.8-8 9.8z" fill="#E01A22"/>
+                <rect x="27" y="43" width="10" height="5" fill="#002169"/>
+                <rect x="20" y="48" width="24" height="4" rx="2" fill="#002169"/>
               </svg>
             </div>
             <span class="pub-tile__label">Donate &amp; Support</span>
@@ -227,13 +224,14 @@
 
         </div>
 
-        <!-- Compact Brand / Contact Bar -->
+        <!-- Compact Brand / Contact Bar (Admin Login hidden in UAF Logo & Search Bar) -->
         <div class="pub-mosaic-footer">
-          <img src="assets/uaf-logo.png?v=32" alt="UAF" class="pub-mosaic-footer__logo" />
+          <a href="admin/" id="footer-uaf-logo-link" class="uaf-logo-stealth-link" aria-label="Upskill Africa Foundation" title="Upskill Africa Foundation">
+            <img src="assets/uaf-logo.png?v=32" alt="UAF" class="pub-mosaic-footer__logo" />
+          </a>
           <span>Upskill Africa Foundation · <a href="mailto:upskillafrica.lr@gmail.com">upskillafrica.lr@gmail.com</a></span>
           <div class="pub-mosaic-footer__actions">
             <button type="button" class="pub-footer-pill" id="home-install-btn" data-action="install">⬇ Install</button>
-            <a href="admin/" class="pub-footer-pill pub-footer-pill--navy">Staff Login</a>
           </div>
         </div>
 

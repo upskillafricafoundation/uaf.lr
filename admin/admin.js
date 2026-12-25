@@ -142,6 +142,7 @@
     stories: ["MANAGE_NEWS", "REVIEW_EVIDENCE_REQUEST"],
     tasks: ["VIEW_TASKS", "MANAGE_TASKS"],
     communications: ["VIEW_INBOX", "SEND_EMAIL", "MANAGE_CONTACTS"],
+    contacts: ["MANAGE_CONTACTS", "SEND_EMAIL"],
     accounts: "SUPER_ONLY"
   };
 
@@ -158,6 +159,10 @@
     {
       key: "communications", label: "Inbox", fullTitle: "Communications Mailbox", isMail: true,
       icon: `<svg viewBox="0 0 48 48" width="38" height="38"><path d="M8 14c0-3.3 2.7-6 6-6h20c3.3 0 6 2.7 6 6v14c0 3.3-2.7 6-6 6H20l-9 7v-7h-1c-1.1 0-2-.9-2-2V14z" fill="#3B82F6"/><circle cx="17" cy="21" r="2.8" fill="#fff"/><circle cx="24" cy="21" r="2.8" fill="#fff"/><circle cx="31" cy="21" r="2.8" fill="#fff"/></svg>`
+    },
+    {
+      key: "contacts", label: "Contacts", fullTitle: "Contacts Directory",
+      icon: `<svg viewBox="0 0 48 48" width="38" height="38"><rect x="10" y="6" width="29" height="36" rx="5" fill="#2563EB"/><rect x="7" y="13" width="6" height="4" rx="2" fill="#1E3A8A"/><rect x="7" y="22" width="6" height="4" rx="2" fill="#1E3A8A"/><rect x="7" y="31" width="6" height="4" rx="2" fill="#1E3A8A"/><circle cx="25" cy="19" r="5" fill="#FFFFFF"/><path d="M17 32c0-4 3.6-6.5 8-6.5s8 2.5 8 6.5v1H17v-1z" fill="#BFDBFE"/></svg>`
     },
     {
       key: "tasks", label: "Tasks", fullTitle: "Team Tasks",
@@ -430,6 +435,7 @@
       { label: "Programs & Submit Results Report", primary: true, run: () => activateModule("programs") }
     ];
     if (canAccessModule(s, "communications")) actions.push({ label: "Compose Email (upskillafrica.lr@gmail.com)", run: () => activateModule("communications") });
+    if (canAccessModule(s, "contacts")) actions.push({ label: "Contacts Directory", run: () => activateModule("contacts") });
     if (canAccessModule(s, "files")) actions.push({ label: "Open / Upload Files & PDF Reports", run: () => activateModule("files") });
     if (canAccessModule(s, "tasks")) actions.push({ label: "Team Tasks", run: () => activateModule("tasks") });
     if (canAccessModule(s, "community")) actions.push({ label: "Community Data (OSSC)", run: () => activateModule("community") });

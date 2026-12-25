@@ -538,4 +538,10 @@
   }
 
   window.__uafRegisterAdminModule && window.__uafRegisterAdminModule("communications", render);
+  window.__uafRegisterAdminModule && window.__uafRegisterAdminModule("contacts", (container, sess) => {
+    S.tab = "contacts";
+    S.thread = null;
+    S.reply = null;
+    return render(container, sess);
+  });
 })();
