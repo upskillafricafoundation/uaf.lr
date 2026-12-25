@@ -12,5 +12,6 @@
 window.UAF_CONFIG = {
   API_URL: "https://script.google.com/macros/s/AKfycbxmd3eYHQ2heZA7Q-lEkBARNzBRGHGuHBHqhJvu_uPlMEFINPbk37TfWbB_o1tM3_YJ/exec",
   SHARE_BASE: "https://uaf-share.upskillafrica-lr.workers.dev/",
+  CONTACT_EMAIL: "upskillafrica.lr@gmail.com",
   PUBLIC_URL: "../index.html"
 };

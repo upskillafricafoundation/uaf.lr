@@ -1,16 +1,15 @@
 /* =========================================================
-   UAF ADMIN — SERVICE WORKER (v30)
+   UAF ADMIN — SERVICE WORKER (v31)
    Scope: this admin folder only (independent from the public app).
    - The app shell (pages, scripts, styles, icons) opens offline.
    - Admin DATA is never cached: only same-origin GET requests are
      handled, and every API call goes to Apps Script (another origin).
    - Network-first for code so new releases always win.
    ========================================================= */
-const ADMIN_CACHE = "uaf-admin-v30";
+const ADMIN_CACHE = "uaf-admin-v31";
 const SHELL = [
   "./",
   "./index.html",
-  "./styles.css",
   "./admin.css",
   "./config.js",
   "./manifest.webmanifest",
@@ -25,6 +24,7 @@ const SHELL = [
   "./admin.js",
   "./community.js",
   "./programs-hub.js",
+  "./files.js",
   "./empowerment.js",
   "./donations.js",
   "./stories.js",

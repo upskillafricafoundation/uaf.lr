@@ -1,10 +1,8 @@
 /* =========================================================
-   UAF IMPACT — ADMIN: FORGOT PASSWORD  (NEW FILE - FINAL VERSION)
-   Injects a "Forgot password?" link under the password box and
-   a recovery panel. Needs no changes to index.html markup.
-
-   Super Admin: 7 questions -> emailed code -> new password
-   Other staff: email -> emailed code -> new password
+   UAF IMPACT — ADMIN: FORGOT PASSWORD (v31)
+   Modernized stepper recovery flow matching the new Admin UI.
+   Super Admin: 7 identity questions -> emailed code -> new password
+   Other staff: account email -> emailed code -> new password
    ========================================================= */
 (() => {
   "use strict";
@@ -30,14 +28,16 @@
     return d.innerHTML;
   }
 
-  // ---- link under the password field ----
+  // Inject "Forgot password?" link directly under password input
+  const linkWrap = document.createElement("div");
+  linkWrap.style.cssText = "display:flex;justify-content:flex-end;margin:-6px 0 14px;";
   const link = document.createElement("a");
   link.href = "#";
   link.textContent = "Forgot password?";
-  link.style.cssText = "display:inline-block;margin:-4px 0 12px;font-size:12.5px;";
-  pwField.closest(".form-field").insertAdjacentElement("afterend", link);
+  link.style.cssText = "font-size:12.5px;font-weight:700;color:var(--uaf-navy-700);text-decoration:none;";
+  linkWrap.appendChild(link);
+  pwField.closest(".form-field").insertAdjacentElement("afterend", linkWrap);
 
-  // ---- panel ----
   const panel = document.createElement("div");
   panel.className = "admin-card admin-card--login is-hidden";
   loginScreen.appendChild(panel);
@@ -48,147 +48,168 @@
 
   function show() { loginForm.classList.add("is-hidden"); panel.classList.remove("is-hidden"); }
   function hide() { panel.classList.add("is-hidden"); loginForm.classList.remove("is-hidden"); }
+
   function setMsg(text, isError) {
     const m = panel.querySelector("#rec-msg");
     if (!m) return;
-    m.className = isError ? "admin-error" : "admin-muted";
-    m.textContent = text || "";
+    if (!text) { m.className = "is-hidden"; m.textContent = ""; return; }
+    m.className = isError ? "admin-error" : "admin-flash admin-flash--success";
+    m.textContent = text;
   }
+
+  function head(title, subtitle, stepNum) {
+    const stepper = stepNum ? `<div class="rec-steps">${[1, 2, 3].map((i) =>
+      `<span class="rec-step ${i < stepNum ? "is-done" : i === stepNum ? "is-active" : ""}"></span>`).join("")}</div>` : "";
+    return `
+      <div class="admin-login__head" style="margin-bottom:14px;">
+        <img src="assets/uaf-logo.png?v=31" alt="UAF" class="admin-login__logo" style="width:58px;height:58px;margin-bottom:10px;" />
+        <h1 style="font-size:20px;">${esc(title)}</h1>
+        ${subtitle ? `<p class="admin-login__sub">${esc(subtitle)}</p>` : ""}
+      </div>
+      ${stepper}`;
+  }
+
   function field(id, label, type, ph) {
-    return `<div class="form-field"><label for="${id}">${label}</label><input id="${id}" type="${type || "text"}" ${ph ? `placeholder="${ph}"` : ""} autocomplete="off" /></div>`;
+    return `<div class="form-field"><label for="${id}">${label}</label><input id="${id}" type="${type || "text"}" ${ph ? `placeholder="${esc(ph)}"` : ""} autocomplete="off" /></div>`;
   }
   const val = (id) => (panel.querySelector("#" + id) || {}).value || "";
 
   function backLink() {
-    return '<p style="text-align:center;margin-top:12px;"><a href="#" id="rec-back">← Back to sign in</a></p>';
+    return '<div style="text-align:center;margin-top:14px;"><a href="#" id="rec-back" class="btn btn--outline btn--sm">← Back to sign in</a></div>';
   }
   function bindBack() {
-    panel.querySelector("#rec-back").addEventListener("click", (e) => {
+    const b = panel.querySelector("#rec-back");
+    if (!b) return;
+    b.addEventListener("click", (e) => {
       e.preventDefault();
       resetToken = ""; stageToken = ""; staffEmail = "";
       hide();
     });
   }
 
-  /* ----- screen 1: choose who you are ----- */
   function screenChoose() {
     panel.innerHTML = `
-      <h1>Forgot password</h1>
-      <p class="admin-muted">Who are you?</p>
-      <button id="rec-super" class="btn btn--primary btn--full">I am the Super Admin</button>
-      <button id="rec-staff" class="btn btn--outline btn--full" style="margin-top:8px;">I am another staff member</button>
+      ${head("Account Recovery", "Select your account type to verify and reset your password.", 0)}
+      <button id="rec-super" class="btn btn--primary btn--full" style="margin-bottom:10px;padding:11px;">I am the Super Admin</button>
+      <button id="rec-staff" class="btn btn--outline btn--full" style="padding:11px;">I am a staff member</button>
       ${backLink()}`;
     panel.querySelector("#rec-super").addEventListener("click", screenSuper);
     panel.querySelector("#rec-staff").addEventListener("click", screenStaffEmail);
     bindBack();
   }
 
-  /* ----- Super Admin: 7 identity questions ----- */
   function screenSuper() {
     stageToken = "";
     panel.innerHTML = `
-      <h1>Verify your identity</h1>
-      <p class="admin-muted">Answer every question exactly as you gave it when recovery was set up. A verification code will then be emailed to you.</p>
-      ${field("rq-fullName", "What is your full name?")}
-      ${field("rq-position", "What is your position at UAF?")}
-      ${field("rq-boardMembership", "What is your membership at the UAF Board of Directors?")}
-      ${field("rq-phone", "Telephone number", "tel")}
-      ${field("rq-dob", "Date of birth", "date")}
+      ${head("Verify Identity", "Answer the 7 security questions. A 6-digit code will then be emailed to upskillafrica.lr@gmail.com.", 1)}
+      ${field("rq-fullName", "Full name")}
+      ${field("rq-position", "Position at UAF")}
+      ${field("rq-boardMembership", "Membership at UAF Board of Directors")}
+      <div class="form-row-2">
+        ${field("rq-phone", "Telephone number", "tel")}
+        ${field("rq-dob", "Date of birth", "date")}
+      </div>
       ${field("rq-hometown", "Home town")}
       ${field("rq-motherName", "Mother's full name")}
-      <div id="rec-msg"></div>
-      <button id="rec-verify" class="btn btn--primary btn--full">Verify &amp; send code</button>
+      <div id="rec-msg" class="is-hidden"></div>
+      <button id="rec-verify" class="btn btn--primary btn--full">Verify &amp; Send Code</button>
       ${backLink()}`;
     bindBack();
     panel.querySelector("#rec-verify").addEventListener("click", async (e) => {
       const btn = e.target;
       btn.disabled = true;
-      setMsg("Checking…");
+      btn.textContent = "Verifying…";
+      setMsg("");
       try {
         const answers = {};
         ["fullName", "position", "boardMembership", "phone", "dob", "hometown", "motherName"].forEach((k) => { answers[k] = val("rq-" + k); });
         const res = await callApi("forgotPasswordIdentity", { answers });
         if (res.ok) {
           stageToken = res.stageToken;
-          screenCode("Your details match. We sent a 6-digit code to " + (res.maskedEmail || "your account email") + ".");
+          screenCode("Identity confirmed. We sent a 6-digit code to " + (res.maskedEmail || "upskillafrica.lr@gmail.com") + ".");
         } else {
           setMsg(res.error || "Verification failed.", true);
         }
-      } catch (err) { setMsg("Couldn't reach the server.", true); }
+      } catch (err) { setMsg("Couldn't reach the server. Please check your connection.", true); }
       btn.disabled = false;
+      btn.textContent = "Verify & Send Code";
     });
   }
 
-  /* ----- Staff: email -> code ----- */
   function screenStaffEmail() {
     stageToken = "";
     panel.innerHTML = `
-      <h1>Reset by email</h1>
-      <p class="admin-muted">Enter your account email. We'll send a 6-digit code.</p>
-      ${field("rs-email", "Email", "email")}
-      <div id="rec-msg"></div>
-      <button id="rs-send" class="btn btn--primary btn--full">Send code</button>
+      ${head("Reset by Email", "Enter your staff account email to receive a 6-digit verification code.", 1)}
+      ${field("rs-email", "Account email", "email", "name@example.com")}
+      <div id="rec-msg" class="is-hidden"></div>
+      <button id="rs-send" class="btn btn--primary btn--full">Send Verification Code</button>
       ${backLink()}`;
     bindBack();
     panel.querySelector("#rs-send").addEventListener("click", async (e) => {
       const btn = e.target;
       btn.disabled = true;
+      btn.textContent = "Sending…";
       try {
         staffEmail = val("rs-email").trim();
         const res = await callApi("forgotPasswordEmail", { email: staffEmail });
         if (res.ok) screenCode(res.message);
-        else setMsg(res.error || "Failed.", true);
+        else setMsg(res.error || "Failed to send code.", true);
       } catch (err) { setMsg("Couldn't reach the server.", true); }
       btn.disabled = false;
+      btn.textContent = "Send Verification Code";
     });
   }
 
-  /* ----- Both paths: enter the emailed code ----- */
   function screenCode(message) {
     panel.innerHTML = `
-      <h1>Enter the code</h1>
-      <p class="admin-muted">${esc(message || "Check your email for the 6-digit code.")}</p>
-      ${field("rs-code", "6-digit code", "text")}
-      <div id="rec-msg"></div>
-      <button id="rs-verify" class="btn btn--primary btn--full">Continue</button>
+      ${head("Enter Verification Code", message || "Check your email inbox (and spam folder) for the 6-digit code.", 2)}
+      ${field("rs-code", "6-digit verification code", "text", "123456")}
+      <div id="rec-msg" class="is-hidden"></div>
+      <button id="rs-verify" class="btn btn--primary btn--full">Verify Code</button>
       ${backLink()}`;
     bindBack();
-    panel.querySelector("#rs-verify").addEventListener("click", async (e) => {
-      const btn = e.target;
+    const input = panel.querySelector("#rs-code");
+    const submit = async () => {
+      const btn = panel.querySelector("#rs-verify");
       btn.disabled = true;
+      btn.textContent = "Checking…";
       try {
         const code = val("rs-code").trim();
         const res = await callApi("forgotPasswordVerifyCode", stageToken ? { stageToken, code } : { email: staffEmail, code });
         if (res.ok) { resetToken = res.resetToken; stageToken = ""; screenNewPassword(); }
-        else setMsg(res.error || "Invalid code.", true);
+        else setMsg(res.error || "Invalid or expired code.", true);
       } catch (err) { setMsg("Couldn't reach the server.", true); }
       btn.disabled = false;
-    });
+      btn.textContent = "Verify Code";
+    };
+    panel.querySelector("#rs-verify").addEventListener("click", submit);
+    if (input) input.addEventListener("keydown", (e) => { if (e.key === "Enter") submit(); });
   }
 
-  /* ----- Both paths: choose the new password ----- */
   function screenNewPassword() {
     panel.innerHTML = `
-      <h1>Choose a new password</h1>
-      <p class="admin-muted">At least 8 characters, with letters and numbers.</p>
+      ${head("Set New Password", "Use at least 8 characters including letters and numbers.", 3)}
       ${field("np-1", "New password", "password")}
       ${field("np-2", "Confirm new password", "password")}
-      <div id="rec-msg"></div>
-      <button id="np-save" class="btn btn--primary btn--full">Save password</button>`;
+      <div id="rec-msg" class="is-hidden"></div>
+      <button id="np-save" class="btn btn--primary btn--full">Save New Password</button>`;
     panel.querySelector("#np-save").addEventListener("click", async (e) => {
       const btn = e.target;
       if (val("np-1") !== val("np-2")) return setMsg("Passwords do not match.", true);
       btn.disabled = true;
+      btn.textContent = "Saving…";
       try {
         const res = await callApi("completePasswordReset", { resetToken, newPassword: val("np-1") });
         if (res.ok) {
           resetToken = "";
-          panel.innerHTML = `<h1>Password updated</h1><p>${esc(res.message || "You can now sign in.")}</p>
-            <button id="np-done" class="btn btn--primary btn--full">Go to sign in</button>`;
+          panel.innerHTML = `
+            ${head("Password Updated", res.message || "Your password has been updated successfully.", 0)}
+            <button id="np-done" class="btn btn--primary btn--full">Return to Sign In</button>`;
           panel.querySelector("#np-done").addEventListener("click", hide);
-        } else setMsg(res.error || "Failed.", true);
+        } else setMsg(res.error || "Failed to update password.", true);
       } catch (err) { setMsg("Couldn't reach the server.", true); }
       btn.disabled = false;
+      btn.textContent = "Save New Password";
     });
   }
 

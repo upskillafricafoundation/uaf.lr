@@ -5,17 +5,19 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
 <title>UAF Impact — Admin Portal</title>
 <meta name="robots" content="noindex, nofollow" />
-<meta name="theme-color" content="#002868" />
-<link rel="manifest" href="manifest.webmanifest" />
-<link rel="icon" href="icons/favicon-32.png" sizes="32x32" type="image/png" />
-<link rel="icon" href="icons/favicon-16.png" sizes="16x16" type="image/png" />
-<link rel="apple-touch-icon" href="icons/apple-touch-icon.png" />
+<meta name="theme-color" content="#002169" />
+<link rel="manifest" href="manifest.webmanifest?v=31" />
+<link rel="icon" href="icons/favicon-32.png?v=31" sizes="32x32" type="image/png" />
+<link rel="icon" href="icons/favicon-16.png?v=31" sizes="16x16" type="image/png" />
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png?v=31" />
 <meta name="apple-mobile-web-app-capable" content="yes" />
 <meta name="mobile-web-app-capable" content="yes" />
 <meta name="apple-mobile-web-app-title" content="UAF Admin" />
 <meta name="apple-mobile-web-app-status-bar-style" content="default" />
-<link rel="stylesheet" href="styles.css?v=30" />
-<link rel="stylesheet" href="admin.css?v=30" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet" />
+<link rel="stylesheet" href="admin.css?v=31" />
 </head>
 <body>
 
@@ -23,25 +25,41 @@
 
   <!-- ============ LOGIN ============ -->
   <div id="login-screen" class="admin-center">
-    <form id="login-form" class="admin-card admin-card--login">
-      <img src="assets/uaf-logo.png" alt="Upskill Africa Foundation" class="admin-login__logo" />
-      <h1>UAF Impact — Admin</h1>
-      <p class="admin-muted">Sign in with your administrator account. This is the administrator app, separate from the public app. Your data is never stored for offline use.</p>
+    <form id="login-form" class="admin-card admin-card--login" novalidate>
+      <div class="admin-login__head">
+        <img src="assets/uaf-logo.png?v=31" alt="Upskill Africa Foundation" class="admin-login__logo" />
+        <h1>UAF Impact Portal</h1>
+        <p class="admin-login__tagline">Inclusive Education for All</p>
+        <p class="admin-login__sub">Authorized administrator &amp; staff workspace. Sessions stay private and are never cached offline.</p>
+      </div>
+
       <div class="form-field">
         <label for="login-email">Username or Email</label>
-        <input type="text" id="login-email" required autocomplete="username" />
+        <input type="text" id="login-email" required autocomplete="username" placeholder="upskillafrica.lr@gmail.com" />
       </div>
+
       <div class="form-field">
         <label for="login-password">Password</label>
-        <input type="password" id="login-password" required autocomplete="current-password" />
+        <div class="pw-wrap">
+          <input type="password" id="login-password" required autocomplete="current-password" placeholder="Enter your password" />
+          <button type="button" class="pw-toggle" id="login-pw-toggle" aria-label="Show password" title="Show/hide password">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+          </button>
+        </div>
       </div>
+
       <div id="login-error" class="admin-error is-hidden"></div>
-      <button type="submit" class="btn btn--primary btn--full">Sign in</button>
-      <button type="button" class="btn btn--primary btn--full js-install-admin is-hidden" style="margin-top:10px;">⬇ Install Admin App</button>
-      <p id="ios-install-hint" class="admin-muted is-hidden" style="font-size:12px;text-align:center;margin-top:8px;">On iPhone / iPad: tap <strong>Share</strong>, then <strong>Add to Home Screen</strong> to install this app.</p>
-      <div style="margin-top:14px;text-align:center;">
-        <a href="../index.html#/menu" data-public-link class="btn btn--outline" style="display:inline-flex;align-items:center;gap:6px;font-size:12.5px;text-decoration:none;padding:8px 14px;border-radius:var(--radius-sm);">
-          ← Return to Public Website Menu
+      <button type="submit" class="btn btn--primary btn--full" style="padding:11px 16px;font-size:14px;">Sign in to Portal</button>
+      <button type="button" class="btn btn--outline btn--full js-install-admin is-hidden" style="margin-top:10px;">
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+        Install Admin App
+      </button>
+      <p id="ios-install-hint" class="admin-muted is-hidden" style="font-size:12px;text-align:center;margin:10px 0 0;">On iPhone / iPad: tap <strong>Share</strong>, then <strong>Add to Home Screen</strong>.</p>
+
+      <div class="admin-login__divider"></div>
+      <div style="text-align:center;">
+        <a href="../index.html#/menu" data-public-link class="btn btn--outline btn--sm">
+          ← Public Website Menu
         </a>
       </div>
     </form>
@@ -49,68 +67,197 @@
 
   <!-- ============ AUTHENTICATED SHELL ============ -->
   <div id="dashboard-screen" class="is-hidden">
-    <header class="admin-header">
-      <div class="admin-header__brand">
-        <img src="assets/uaf-logo.png" alt="" />
-        <strong>UAF Impact Admin</strong>
-      </div>
-      <div class="admin-header__user" style="display:flex;align-items:center;gap:10px;">
-        <button type="button" class="btn btn--outline js-install-admin is-hidden" style="font-size:12px;padding:5px 12px;">⬇ Install app</button>
-        <a href="../index.html#/menu" data-public-link class="btn btn--outline" style="font-size:12px;padding:5px 12px;text-decoration:none;display:inline-flex;align-items:center;gap:5px;font-weight:600;">
-          ← Public Website Menu
-        </a>
-        <span id="admin-user-label"></span>
-        <button id="logout-btn" class="btn btn--outline">Log out</button>
-      </div>
-    </header>
 
-    <main class="admin-main">
-      <nav class="admin-nav">
-        <div class="admin-nav__title">Modules</div>
-        <div class="admin-nav__item is-active" data-module="dashboard">Dashboard</div>
-        <div class="admin-nav__item" data-module="community">Community Data</div>
-        <div class="admin-nav__item" data-module="programs">UAF Programs</div>
-        <div class="admin-nav__item" data-module="empowerment">Empowerment Data</div>
-        <div class="admin-nav__item" data-module="donations">Donations</div>
-        <div class="admin-nav__item" data-module="stories">Stories &amp; Evidence</div>
-        <div class="admin-nav__item" data-module="partnerships">Partnerships</div>
-        <div class="admin-nav__item" data-module="tasks">Tasks</div>
-        <div class="admin-nav__item" data-module="communications">Communications</div>
-        <div class="admin-nav__item" data-module="accounts">Accounts &amp; Access</div>
+    <!-- Sidebar -->
+    <aside class="admin-sidebar" id="admin-sidebar">
+      <div class="admin-sidebar__brand">
+        <img src="assets/uaf-logo.png?v=31" alt="UAF" class="admin-sidebar__logo" />
+        <div class="admin-brand__text">
+          <div class="admin-brand__title">UAF Impact</div>
+          <div class="admin-brand__sub">Admin Portal</div>
+        </div>
+        <button type="button" class="admin-sidebar__close" id="sidebar-close-btn" aria-label="Close navigation">&times;</button>
+      </div>
+
+      <nav class="admin-nav" aria-label="Admin Modules">
+        <div class="admin-nav__group-label">Overview</div>
+        <div class="admin-nav__item is-active" data-module="dashboard" data-title="Dashboard">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/></svg>
+          <span>Dashboard</span>
+        </div>
+
+        <div class="admin-nav__group-label">Programs &amp; Files</div>
+        <div class="admin-nav__item" data-module="programs" data-title="UAF Programs & Projects">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>
+          <span>UAF Programs</span>
+        </div>
+        <div class="admin-nav__item" data-module="files" data-title="Files & Reports">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="8" y1="13" x2="16" y2="13"/><line x1="8" y1="17" x2="13" y2="17"/></svg>
+          <span>Files &amp; Reports</span>
+        </div>
+        <div class="admin-nav__item" data-module="tasks" data-title="Tasks">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 11 12 14 22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+          <span>Tasks</span>
+        </div>
+
+        <div class="admin-nav__group-label">Operations</div>
+        <div class="admin-nav__item" data-module="community" data-title="Community Data">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+          <span>Community Data</span>
+        </div>
+        <div class="admin-nav__item" data-module="empowerment" data-title="Empowerment Data">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="5"/><path d="M20 21a8 8 0 1 0-16 0"/></svg>
+          <span>Empowerment Data</span>
+        </div>
+        <div class="admin-nav__item" data-module="donations" data-title="Donations">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>
+          <span>Donations</span>
+        </div>
+        <div class="admin-nav__item" data-module="stories" data-title="Stories & Evidence">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
+          <span>Stories &amp; Evidence</span>
+        </div>
+        <div class="admin-nav__item" data-module="partnerships" data-title="Partnerships">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="8.5" cy="7" r="4"/><line x1="20" y1="8" x2="20" y2="14"/><line x1="23" y1="11" x2="17" y2="11"/></svg>
+          <span>Partnerships</span>
+        </div>
+
+        <div class="admin-nav__group-label">Communications</div>
+        <div class="admin-nav__item" data-module="communications" data-title="Communications">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/></svg>
+          <span>Communications</span>
+          <span class="admin-nav__badge is-hidden" id="nav-mail-badge">0</span>
+        </div>
+
+        <div class="admin-nav__group-label" data-group="system">System</div>
+        <div class="admin-nav__item" data-module="accounts" data-title="Accounts & Access">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+          <span>Accounts &amp; Access</span>
+        </div>
       </nav>
 
-      <section id="admin-modules" class="admin-content">
-        <div class="admin-card" style="max-width:680px;">
-          <h2>Administrator Portal</h2>
-          <p>You're authenticated as <strong id="welcome-name"></strong> (<span id="welcome-role"></span>).</p>
-          <p class="admin-muted">Administrative and operational modules directly tied to user features are online. Use the navigation sidebar on the left to review OSSC community reports, verify incoming donations, manage UAF programs, publish field stories, manage partner directories, and review data requests.</p>
-          <div style="margin-top:20px;padding:16px;background:var(--blue-050);border-radius:var(--radius-md);font-size:13px;color:var(--blue-900);">
-            <strong>Database-Driven Architecture:</strong> All public-facing statistics and forms are directly connected to the database. Submissions and verifications immediately synchronize across public screens.
-          </div>
+      <div class="admin-sidebar__footer">
+        <div>Official Mailbox</div>
+        <div class="admin-sidebar__mail">
+          <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/></svg>
+          <span>upskillafrica.lr@gmail.com</span>
         </div>
-      </section>
+      </div>
+    </aside>
+    <div class="admin-sidebar-backdrop" id="sidebar-backdrop"></div>
 
-      <!-- Dynamic module container -->
-      <section id="admin-module-panel" class="admin-content is-hidden"></section>
-    </main>
+    <!-- Main Workspace -->
+    <div class="admin-workspace">
+      <header class="admin-header">
+        <div class="admin-topbar__left">
+          <button type="button" class="admin-menu-toggle" id="sidebar-open-btn" aria-label="Open menu">
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+          </button>
+          <h1 class="admin-topbar__title" id="topbar-title">Dashboard</h1>
+        </div>
+        <div class="admin-header__user">
+          <button type="button" class="btn btn--outline btn--sm js-install-admin is-hidden">⬇ Install app</button>
+          <a href="../index.html#/menu" data-public-link class="btn btn--outline btn--sm hide-mobile">← Public Site</a>
+          <div class="admin-user-chip">
+            <div class="admin-user-avatar" id="admin-user-initials">UA</div>
+            <div class="admin-user-meta">
+              <span class="admin-user-name" id="admin-user-label"></span>
+              <span class="admin-user-role" id="admin-user-role-pill"></span>
+            </div>
+          </div>
+          <button id="logout-btn" class="btn btn--outline btn--sm">Log out</button>
+        </div>
+      </header>
+
+      <main class="admin-content">
+        <!-- Dashboard Home -->
+        <section id="admin-modules">
+          <div class="dash-hero">
+            <div class="dash-hero__left">
+              <img src="assets/uaf-logo.png?v=31" alt="Upskill Africa Foundation" class="dash-hero__logo" />
+              <div>
+                <h2>Welcome back, <span id="welcome-name">Administrator</span></h2>
+                <p>Signed in as <strong id="welcome-role"></strong> · Manage programs, review submitted expectation reports &amp; PDFs, handle <strong>upskillafrica.lr@gmail.com</strong> mail, and oversee community impact.</p>
+              </div>
+            </div>
+            <div class="dash-hero__actions">
+              <button type="button" class="dash-hero__btn" data-jump="programs">Open Programs</button>
+              <button type="button" class="dash-hero__btn dash-hero__btn--ghost" data-jump="communications">Open Mailbox</button>
+            </div>
+          </div>
+
+          <div class="dash-kpi-grid" id="dash-kpi-grid">
+            <div class="kpi-card" data-jump="programs">
+              <div>
+                <div class="kpi-card__label">Programs &amp; Projects</div>
+                <div class="kpi-card__value" id="kpi-programs">—</div>
+                <div class="kpi-card__sub" id="kpi-programs-sub">Active &amp; assigned</div>
+              </div>
+              <div class="kpi-card__icon">
+                <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>
+              </div>
+            </div>
+            <div class="kpi-card" data-jump="files">
+              <div>
+                <div class="kpi-card__label">Files &amp; PDF Reports</div>
+                <div class="kpi-card__value" id="kpi-files">—</div>
+                <div class="kpi-card__sub">Archived in database</div>
+              </div>
+              <div class="kpi-card__icon kpi-card__icon--green">
+                <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+              </div>
+            </div>
+            <div class="kpi-card" data-jump="communications">
+              <div>
+                <div class="kpi-card__label">Unread Emails</div>
+                <div class="kpi-card__value" id="kpi-unread">—</div>
+                <div class="kpi-card__sub">upskillafrica.lr@gmail.com</div>
+              </div>
+              <div class="kpi-card__icon kpi-card__icon--red">
+                <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/></svg>
+              </div>
+            </div>
+            <div class="kpi-card" data-jump="tasks">
+              <div>
+                <div class="kpi-card__label">Active Tasks</div>
+                <div class="kpi-card__value" id="kpi-tasks">—</div>
+                <div class="kpi-card__sub" id="kpi-tasks-sub">Upcoming &amp; in progress</div>
+              </div>
+              <div class="kpi-card__icon kpi-card__icon--amber">
+                <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 11 12 14 22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+              </div>
+            </div>
+          </div>
+
+          <h3 class="dash-section-title">Quick Access Modules</h3>
+          <div class="dash-modules-grid" id="dash-modules-grid"></div>
+        </section>
+
+        <!-- Dynamic module container -->
+        <section id="admin-module-panel" class="is-hidden"></section>
+      </main>
+    </div>
+
   </div>
-
 </div>
 
-<script src="config.js?v=30"></script>
-<script src="admin.js?v=30"></script>
-<script src="admin-tools.js?v=30"></script>
-<script src="team-common.js?v=30"></script>
-<script src="community.js?v=30"></script>
-<script src="programs-hub.js?v=30"></script>
-<script src="donations.js?v=30"></script>
-<script src="stories.js?v=30"></script>
-<script src="empowerment.js?v=30"></script>
-<script src="partnerships.js?v=30"></script>
-<script src="tasks.js?v=30"></script>
-<script src="communications.js?v=30"></script>
-<script src="accounts.js?v=30"></script>
-<script src="recovery.js?v=30"></script>
-<script src="pwa.js?v=30"></script>
+<div class="uaf-toast-wrap" id="uaf-toast-wrap" aria-live="polite"></div>
+
+<script src="config.js?v=31"></script>
+<script src="admin.js?v=31"></script>
+<script src="admin-tools.js?v=31"></script>
+<script src="team-common.js?v=31"></script>
+<script src="community.js?v=31"></script>
+<script src="programs-hub.js?v=31"></script>
+<script src="files.js?v=31"></script>
+<script src="donations.js?v=31"></script>
+<script src="stories.js?v=31"></script>
+<script src="empowerment.js?v=31"></script>
+<script src="partnerships.js?v=31"></script>
+<script src="tasks.js?v=31"></script>
+<script src="communications.js?v=31"></script>
+<script src="accounts.js?v=31"></script>
+<script src="recovery.js?v=31"></script>
+<script src="pwa.js?v=31"></script>
 </body>
 </html>
