@@ -217,6 +217,14 @@
     wireSentSwitch();
   }
 
+  function fmtSize(bytes) {
+    const n = Number(bytes) || 0;
+    if (!n) return "";
+    if (n < 1024) return n + " B";
+    if (n < 1048576) return (n / 1024).toFixed(1) + " KB";
+    return (n / 1048576).toFixed(2) + " MB";
+  }
+
   async function openThread(id) {
     body().innerHTML = '<div class="admin-card"><p class="admin-muted">Opening conversation…</p></div>';
     const res = await callApi("readThread", { token: session.token, threadId: id });
@@ -233,22 +241,53 @@
       }
     }).catch(() => {});
 
-    S.thread = { id, subject: res.subject, messages: res.messages, starred: !!res.starred };
-    const msgs = res.messages.map((m) => `
-      <div style="border:1px solid var(--border);border-radius:10px;padding:16px;margin-bottom:12px;background:var(--surface);">
-        <div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:8px;">
-          <div style="display:flex;align-items:center;gap:10px;">
-            <div class="mail-row__avatar" style="width:32px;height:32px;font-size:11px;">${esc(initials(m.from))}</div>
-            <div style="font-size:13px;">
+    S.thread = { id, subject: res.subject, messages: res.messages, starred: !!res.starred, viewHtml: true };
+    const msgs = res.messages.map((m, mi) => {
+      const atts = Array.isArray(m.attachments) ? m.attachments : [];
+      const attHtml = atts.length ? `
+        <div style="margin-top:14px;padding-top:12px;border-top:1px solid var(--border);">
+          <div style="font-size:11.5px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;color:var(--ink-500);margin-bottom:8px;">
+            📎 Attachments (${atts.length}) — Click to Download
+          </div>
+          <div style="display:flex;flex-wrap:wrap;gap:8px;">
+            ${atts.map((a, ai) => {
+              const name = typeof a === "string" ? a : (a.name || ("attachment_" + (ai + 1)));
+              const idx = (typeof a === "object" && typeof a.index === "number") ? a.index : ai;
+              const sz = (typeof a === "object" && a.sizeBytes) ? ` · ${fmtSize(a.sizeBytes)}` : "";
+              return `<button type="button" class="mail-att-chip" data-dl-att="${esc(m.id)}" data-att-idx="${idx}" data-att-name="${esc(name)}" title="Download ${esc(name)}">
+                <span>⬇</span>
+                <span style="max-width:220px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${esc(name)}</span>
+                ${sz ? `<small style="color:var(--ink-500);">${esc(sz)}</small>` : ""}
+              </button>`;
+            }).join("")}
+          </div>
+        </div>` : "";
+
+      const richBody = (m.htmlBody && T.sanitizeEmailHtml)
+        ? `<div class="mail-html-body" data-msg-html="${mi}">${T.sanitizeEmailHtml(m.htmlBody)}</div>`
+        : "";
+      const plainBody = `<pre class="mail-plain-body ${richBody ? "is-hidden" : ""}" data-msg-plain="${mi}" style="white-space:pre-wrap;word-wrap:break-word;font-family:inherit;margin:0;font-size:13.5px;line-height:1.65;color:var(--ink-900);">${T.linkify ? T.linkify(m.body) : esc(m.body)}</pre>`;
+
+      return `
+      <div style="border:1px solid var(--border);border-radius:12px;padding:18px;margin-bottom:14px;background:var(--surface);box-shadow:var(--shadow-xs);">
+        <div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:12px;padding-bottom:10px;border-bottom:1px solid var(--border);">
+          <div style="display:flex;align-items:center;gap:10px;min-width:0;">
+            <div class="mail-row__avatar" style="width:36px;height:36px;font-size:12px;">${esc(initials(m.from))}</div>
+            <div style="font-size:13px;min-width:0;">
               <strong>${esc(m.from)}</strong>
-              <div class="admin-muted" style="font-size:11.5px;">To: ${esc(m.to)}${m.cc ? " · Cc: " + esc(m.cc) : ""}</div>
+              <div class="admin-muted" style="font-size:11.5px;word-break:break-word;">To: ${esc(m.to)}${m.cc ? " · Cc: " + esc(m.cc) : ""}</div>
             </div>
           </div>
-          <div class="admin-muted" style="font-size:12px;">${esc(fmtDateTime(m.date))}</div>
+          <div style="display:flex;align-items:center;gap:8px;">
+            ${richBody ? `<button type="button" class="btn btn--outline btn--sm" data-toggle-view="${mi}" style="font-size:11px;padding:3px 8px;">Plain Text</button>` : ""}
+            <div class="admin-muted" style="font-size:12px;white-space:nowrap;">${esc(fmtDateTime(m.date))}</div>
+          </div>
         </div>
-        <pre style="white-space:pre-wrap;word-wrap:break-word;font-family:inherit;margin:0;font-size:13.5px;line-height:1.6;color:var(--ink-900);">${esc(m.body)}</pre>
-        ${m.attachments && m.attachments.length ? `<div style="margin-top:10px;padding-top:8px;border-top:1px solid var(--border);font-size:12px;color:var(--ink-500);">📎 Attachments (view in Gmail): <strong>${m.attachments.map(esc).join(", ")}</strong></div>` : ""}
-      </div>`).join("");
+        ${richBody}
+        ${plainBody}
+        ${attHtml}
+      </div>`;
+    }).join("");
 
     body().innerHTML = `<div class="admin-card">
       <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px;justify-content:space-between;align-items:center;">
@@ -262,9 +301,49 @@
           ${can(session, "SEND_EMAIL") ? '<button type="button" id="cm-trash-t" class="btn btn--outline btn--sm" style="color:var(--red-700);">Delete</button>' : ""}
         </div>
       </div>
-      <h3 style="margin:0 0 14px;font-size:18px;color:var(--uaf-navy-800);">${esc(res.subject)}</h3>
+      <h3 style="margin:0 0 14px;font-size:19px;color:var(--uaf-navy-800);">${esc(res.subject)}</h3>
       ${msgs}
     </div>`;
+
+    // Wire attachment click-to-download buttons
+    body().querySelectorAll("[data-dl-att]").forEach((btn) => {
+      btn.addEventListener("click", async () => {
+        const origHtml = btn.innerHTML;
+        btn.disabled = true;
+        btn.innerHTML = `<span>⏳</span> <span>Downloading ${esc(btn.dataset.attName)}…</span>`;
+        try {
+          const d = await callApi("downloadMailAttachment", {
+            token: session.token,
+            messageId: btn.dataset.dlAtt,
+            attachmentIndex: Number(btn.dataset.attIdx)
+          });
+          if (d.ok && d.base64) {
+            T.downloadBase64(d.base64, d.fileName || btn.dataset.attName, d.mimeType);
+            toast(`Downloaded: ${d.fileName || btn.dataset.attName}`, "success");
+          } else {
+            toast(d.error || "Could not download attachment.", "error");
+          }
+        } catch (err) {
+          toast("Download failed. Check your connection.", "error");
+        }
+        btn.disabled = false;
+        btn.innerHTML = origHtml;
+      });
+    });
+
+    // Wire Plain / HTML view toggle
+    body().querySelectorAll("[data-toggle-view]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const mi = btn.dataset.toggleView;
+        const hEl = body().querySelector(`[data-msg-html="${mi}"]`);
+        const pEl = body().querySelector(`[data-msg-plain="${mi}"]`);
+        if (!hEl || !pEl) return;
+        const showingHtml = !hEl.classList.contains("is-hidden");
+        hEl.classList.toggle("is-hidden", showingHtml);
+        pEl.classList.toggle("is-hidden", !showingHtml);
+        btn.textContent = showingHtml ? "Original View" : "Plain Text";
+      });
+    });
 
     $("#cm-back").addEventListener("click", () => { S.thread = null; loadList(); });
     const r = $("#cm-reply");

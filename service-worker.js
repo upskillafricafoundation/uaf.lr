@@ -5,7 +5,7 @@
    receive the latest updates immediately.
    ========================================================= */
 
-const CACHE_VERSION = "uaf-campaign-drive-v35";
+const CACHE_VERSION = "uaf-campaign-drive-v36";
 const APP_SHELL = [
   "./",
   "./index.html",

@@ -135,9 +135,12 @@
     dashboard: null,
     programs: null,
     files: ["VIEW_ADMIN_FILES", "MANAGE_PROGRAMS", "SUBMIT_PROGRAM_REPORT"],
+    finance: ["VIEW_FINANCE", "MANAGE_FINANCE", "APPROVE_REQUISITION"],
+    requisitions: ["SUBMIT_REQUISITION", "VIEW_FINANCE", "MANAGE_FINANCE", "APPROVE_REQUISITION"],
+    announcements: null,
+    logistics: ["VIEW_LOGISTICS", "MANAGE_LOGISTICS"],
     community: ["MANAGE_COMMUNITIES", "REVIEW_OUT_OF_SCHOOL_SUBMISSION", "MANAGE_IMPACT_DATA"],
     empowerment: ["MANAGE_EMPOWERMENT"],
-    partnerships: ["MANAGE_PARTNERSHIPS"],
     donations: ["VIEW_DONATIONS"],
     stories: ["MANAGE_NEWS", "REVIEW_EVIDENCE_REQUEST"],
     tasks: ["VIEW_TASKS", "MANAGE_TASKS"],
@@ -185,8 +188,20 @@
       icon: `<svg viewBox="0 0 48 48" width="38" height="38"><rect x="7" y="10" width="34" height="28" rx="5" fill="#3B82F6"/><circle cx="17" cy="20" r="3.5" fill="#FDE047"/><path d="M11 34l9-9 6 6 5-5 6 8H11z" fill="#BFDBFE"/></svg>`
     },
     {
-      key: "partnerships", label: "Partners", fullTitle: "Partnerships",
-      icon: `<svg viewBox="0 0 48 48" width="38" height="38"><rect x="8" y="8" width="14" height="14" rx="4" fill="#1E3A8A"/><rect x="26" y="8" width="14" height="14" rx="4" fill="#60A5FA"/><rect x="8" y="26" width="14" height="14" rx="4" fill="#93C5FD"/><rect x="26" y="26" width="14" height="14" rx="4" fill="#F59E0B"/></svg>`
+      key: "finance", label: "Finance", fullTitle: "Finance & Requisitions",
+      icon: `<svg viewBox="0 0 48 48" width="38" height="38"><rect x="6" y="12" width="36" height="24" rx="5" fill="#16A34A"/><rect x="10" y="16" width="28" height="16" rx="3" fill="#22C55E"/><circle cx="24" cy="24" r="5" fill="#FFFFFF"/><path d="M24 20.5v7M21.8 22.8h4.4" stroke="#16A34A" stroke-width="1.8" stroke-linecap="round"/></svg>`
+    },
+    {
+      key: "requisitions", label: "Requisitions", fullTitle: "Funding Requisitions",
+      icon: `<svg viewBox="0 0 48 48" width="38" height="38"><rect x="9" y="7" width="30" height="34" rx="5" fill="#1E3A8A"/><rect x="13" y="12" width="22" height="24" rx="2.5" fill="#FFFFFF"/><path d="M17 18h14M17 24h10M17 30h12" stroke="#2563EB" stroke-width="2.4" stroke-linecap="round"/><circle cx="33" cy="33" r="7" fill="#E01A22"/><path d="M33 29.5v7M29.5 33h7" stroke="#FFFFFF" stroke-width="2.2" stroke-linecap="round"/></svg>`
+    },
+    {
+      key: "logistics", label: "Logistics", fullTitle: "Resource & Logistics Management",
+      icon: `<svg viewBox="0 0 48 48" width="38" height="38"><path d="M6 16l18-9 18 9v16l-18 9-18-9V16z" fill="#2563EB"/><path d="M24 7l18 9-18 9-18-9 18-9z" fill="#60A5FA"/><path d="M24 25v16" stroke="#1E3A8A" stroke-width="2.4"/><path d="M14 20l20-10" stroke="#BFDBFE" stroke-width="2"/></svg>`
+    },
+    {
+      key: "announcements", label: "Announce", fullTitle: "Team Announcements",
+      icon: `<svg viewBox="0 0 48 48" width="38" height="38"><path d="M9 21l22-10v24L9 25v-4z" fill="#E01A22"/><path d="M31 11l6-3v30l-6-3V11z" fill="#B91219"/><rect x="11" y="25" width="5" height="12" rx="2" fill="#0F284E"/><path d="M40 18c2.2 2.2 2.2 7.8 0 10" stroke="#E01A22" stroke-width="3" fill="none" stroke-linecap="round"/></svg>`
     },
     {
       key: "accounts", label: "Accounts", fullTitle: "Accounts & Access",
@@ -529,6 +544,10 @@
       { label: "Programs & Submit Results Report", primary: true, run: () => activateModule("programs") }
     ];
     if (canAccessModule(s, "communications")) actions.push({ label: "Compose Email (upskillafrica.lr@gmail.com)", run: () => activateModule("communications") });
+    if (canAccessModule(s, "requisitions")) actions.push({ label: "Submit Funding Requisition", run: () => activateModule("requisitions") });
+    if (canAccessModule(s, "finance")) actions.push({ label: "Finance Ledger (Income & Expenses)", run: () => activateModule("finance") });
+    if (canAccessModule(s, "logistics")) actions.push({ label: "Resource & Logistics", run: () => activateModule("logistics") });
+    actions.push({ label: "Team Announcements", run: () => activateModule("announcements") });
     if (canAccessModule(s, "contacts")) actions.push({ label: "Contacts Directory", run: () => activateModule("contacts") });
     if (canAccessModule(s, "files")) actions.push({ label: "Open / Upload Files & PDF Reports", run: () => activateModule("files") });
     if (canAccessModule(s, "tasks")) actions.push({ label: "Team Tasks", run: () => activateModule("tasks") });

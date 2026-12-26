@@ -6,7 +6,7 @@
      handled, and every API call goes to Apps Script (another origin).
    - Network-first for code so new releases always win.
    ========================================================= */
-const ADMIN_CACHE = "uaf-admin-v35";
+const ADMIN_CACHE = "uaf-admin-v36";
 const SHELL = [
   "./",
   "./index.html",
@@ -25,10 +25,12 @@ const SHELL = [
   "./community.js",
   "./programs-hub.js",
   "./files.js",
+  "./finance.js",
+  "./announcements.js",
+  "./logistics.js",
   "./empowerment.js",
   "./donations.js",
   "./stories.js",
-  "./partnerships.js",
   "./tasks.js",
   "./communications.js",
   "./accounts.js",

@@ -72,6 +72,65 @@
     return d.innerHTML;
   }
 
+  /**
+   * Safely HTML-escapes text and turns URLs (https://, http://, www.), emails,
+   * and safe links into clickable anchors opening in a new tab.
+   */
+  function linkify(s) {
+    const escaped = esc(s == null ? "" : String(s));
+    const urlOrMail = /(https?:\/\/[^\s<>"']+|www\.[^\s<>"']+|[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,})/g;
+    return escaped.replace(urlOrMail, (match) => {
+      // strip trailing punctuation
+      let clean = match;
+      let tail = "";
+      while (/[.,;:!?)\]]$/.test(clean)) {
+        tail = clean.slice(-1) + tail;
+        clean = clean.slice(0, -1);
+      }
+      if (/^[a-zA-Z0-9._%+-]+@/.test(clean) && !/^https?:/i.test(clean)) {
+        return `<a href="mailto:${clean}" class="uaf-ext-link">${clean}</a>${tail}`;
+      }
+      const href = /^https?:\/\//i.test(clean) ? clean : "https://" + clean;
+      return `<a href="${href}" target="_blank" rel="noopener noreferrer" class="uaf-ext-link">${clean}</a>${tail}`;
+    });
+  }
+
+  /** Strict allowlist sanitizer for HTML email bodies: keeps safe formatting & clickable links, strips scripts/handlers. */
+  function sanitizeEmailHtml(rawHtml) {
+    if (!rawHtml) return "";
+    const parser = new DOMParser();
+    const doc = parser.parseFromString(String(rawHtml), "text/html");
+    const blocked = doc.querySelectorAll("script, style, iframe, object, embed, form, input, button, textarea, select, meta, link, base, svg");
+    blocked.forEach((el) => el.remove());
+
+    doc.querySelectorAll("*").forEach((el) => {
+      Array.from(el.attributes).forEach((attr) => {
+        const n = attr.name.toLowerCase();
+        const v = String(attr.value || "").trim();
+        if (n.startsWith("on") || n === "srcdoc" || n === "formaction") {
+          el.removeAttribute(attr.name);
+        } else if (n === "href" || n === "src") {
+          if (/^\s*(javascript|data|vbscript):/i.test(v)) {
+            if (!(n === "src" && /^data:image\//i.test(v))) el.removeAttribute(attr.name);
+          }
+        }
+      });
+      if (el.tagName === "A") {
+        const href = el.getAttribute("href") || "";
+        if (href && !/^mailto:|^tel:/i.test(href)) {
+          el.setAttribute("target", "_blank");
+          el.setAttribute("rel", "noopener noreferrer");
+        }
+        el.classList.add("uaf-ext-link");
+      }
+      if (el.tagName === "IMG") {
+        el.style.maxWidth = "100%";
+        el.style.height = "auto";
+      }
+    });
+    return doc.body ? doc.body.innerHTML : "";
+  }
+
   function can(session, permission) {
     if (!session) return false;
     if (String(session.role).toUpperCase() === "SUPER_ADMIN") return true;
@@ -128,5 +187,5 @@
     return `<span style="display:inline-block;padding:2px 8px;border-radius:99px;font-size:11.5px;font-weight:600;background:${c[0]};color:${c[1]};">${esc(text)}</span>`;
   }
 
-  window.__uafTeam = { callApi, esc, can, fmtDate, fmtDateTime, fileToBase64, downloadBase64, field, area, badge, INPUT, SMALL_BTN };
+  window.__uafTeam = { callApi, esc, linkify, sanitizeEmailHtml, can, fmtDate, fmtDateTime, fileToBase64, downloadBase64, field, area, badge, INPUT, SMALL_BTN };
 })();

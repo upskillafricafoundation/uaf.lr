@@ -468,6 +468,7 @@
       ["overview", "Overview & Plan"],
       ...(canSubmit ? [["submit", "Submit Actual Results Report"]] : []),
       ["reports", `Submitted Reports (${progReports.length})`],
+      ["financial", "Financial Record"],
       ["impact", `Legacy Impact Log (${progImpact.length})`]
     ];
     if (!tabBtns.some((t) => t[0] === S.detailTab)) S.detailTab = "overview";
@@ -513,6 +514,7 @@
     if (S.detailTab === "overview") renderOverview(p);
     else if (S.detailTab === "submit") renderSubmitForm(p);
     else if (S.detailTab === "reports") renderReportsTab(p, progReports);
+    else if (S.detailTab === "financial") renderFinancialTab(p);
     else renderImpactTab(p, progImpact);
   }
 
@@ -1261,6 +1263,263 @@
       } catch (ex) { err.textContent = "Couldn't reach the server."; err.classList.remove("is-hidden"); }
       btn.disabled = false; btn.textContent = "Download Impact PDF";
     });
+  }
+
+  /* ---- PROJECT FINANCIAL RECORD TAB (Approved Budget vs Actual + Letterhead + Signatures) ---- */
+  async function renderFinancialTab(p) {
+    const bodyEl = $("#pd-body");
+    bodyEl.innerHTML = '<div class="admin-card"><p class="admin-muted">Loading project financial records…</p></div>';
+    const res = await callApi("listProgramFinancials", { token: session.token, programId: p.id });
+    const records = (res && res.ok) ? (res.records || []) : [];
+    const latest = records.find((r) => r.status === "DRAFT") || records[0] || null;
+
+    const finState = {
+      recordId: (latest && latest.status === "DRAFT") ? latest.recordId : "",
+      currency: (latest && latest.currency) || "USD",
+      approved: (latest && Array.isArray(latest.approvedBudget) && latest.approvedBudget.length)
+        ? latest.approvedBudget.map((x) => Object.assign({}, x))
+        : [{ amount: "", purpose: "", justification: "" }],
+      actual: (latest && Array.isArray(latest.actualExpenses) && latest.actualExpenses.length)
+        ? latest.actualExpenses.map((x) => Object.assign({}, x))
+        : [{ amount: "", purpose: "", date: new Date().toISOString().slice(0, 10) }],
+      financeOfficerName: (latest && latest.financeOfficerName) || "",
+      edName: (latest && latest.edName) || "",
+      notes: (latest && latest.notes) || ""
+    };
+
+    const fmtMoney = (cur, n) => `${cur} ${(Number(n) || 0).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+    const numVal = (v) => Number(String(v == null ? "" : v).replace(/[,$\s]/g, "")) || 0;
+
+    function syncFinFromDom() {
+      const cEl = $("#pf-fin-cur"); if (cEl) finState.currency = cEl.value;
+      const foEl = $("#pf-fin-fo"); if (foEl) finState.financeOfficerName = foEl.value;
+      const edEl = $("#pf-fin-ed"); if (edEl) finState.edName = edEl.value;
+      const nEl = $("#pf-fin-notes"); if (nEl) finState.notes = nEl.value;
+      bodyEl.querySelectorAll("[data-bf-row]").forEach((tr) => {
+        const i = Number(tr.dataset.bfRow);
+        if (finState.approved[i]) {
+          finState.approved[i].amount = tr.querySelector(".bf-amt").value;
+          finState.approved[i].purpose = tr.querySelector(".bf-purp").value;
+          finState.approved[i].justification = tr.querySelector(".bf-just").value;
+        }
+      });
+      bodyEl.querySelectorAll("[data-af-row]").forEach((tr) => {
+        const i = Number(tr.dataset.afRow);
+        if (finState.actual[i]) {
+          finState.actual[i].amount = tr.querySelector(".af-amt").value;
+          finState.actual[i].purpose = tr.querySelector(".af-purp").value;
+          finState.actual[i].date = tr.querySelector(".af-date").value;
+        }
+      });
+    }
+
+    function updateTotals() {
+      const cur = finState.currency || "USD";
+      const tApp = Math.round(finState.approved.reduce((s, x) => s + numVal(x.amount), 0) * 100) / 100;
+      const tAct = Math.round(finState.actual.reduce((s, x) => s + numVal(x.amount), 0) * 100) / 100;
+      const varAmt = Math.round((tApp - tAct) * 100) / 100;
+      const a1 = $("#fin-tot-app"), a2 = $("#fin-tot-act"), a3 = $("#fin-tot-var");
+      if (a1) a1.textContent = fmtMoney(cur, tApp);
+      if (a2) a2.textContent = fmtMoney(cur, tAct);
+      if (a3) { a3.textContent = fmtMoney(cur, varAmt); a3.style.color = varAmt < 0 ? "var(--uaf-red-600)" : "var(--green-700)"; }
+      const foPreview = $("#sig-fo-preview"), edPreview = $("#sig-ed-preview");
+      if (foPreview) foPreview.textContent = finState.financeOfficerName || "______________________";
+      if (edPreview) edPreview.textContent = finState.edName || "______________________";
+    }
+
+    function drawFin() {
+      const cur = finState.currency || "USD";
+      const tApp = Math.round(finState.approved.reduce((s, x) => s + numVal(x.amount), 0) * 100) / 100;
+      const tAct = Math.round(finState.actual.reduce((s, x) => s + numVal(x.amount), 0) * 100) / 100;
+      const varAmt = Math.round((tApp - tAct) * 100) / 100;
+
+      const historyHtml = records.length ? `
+        <div class="admin-card" style="margin-top:16px;">
+          <h3 style="margin:0 0 10px;color:var(--uaf-navy-800);">Saved Drafts &amp; Submitted Financial Records (${records.length})</h3>
+          <div class="admin-table-wrap"><table class="admin-table">
+            <thead><tr><th>Record ID</th><th>Status</th><th>Approved Budget</th><th>Actual Spent</th><th>Variance</th><th>Updated</th><th>Actions</th></tr></thead>
+            <tbody>${records.map((rec) => `<tr>
+              <td><code>${esc(rec.recordId)}</code></td>
+              <td>${badge(rec.status, statusKind(rec.status))}</td>
+              <td><strong>${fmtMoney(rec.currency, rec.totalApproved)}</strong></td>
+              <td style="color:var(--uaf-red-600);font-weight:700;">${fmtMoney(rec.currency, rec.totalActual)}</td>
+              <td style="font-weight:700;color:${rec.variance < 0 ? "var(--uaf-red-600)" : "var(--green-700)"};">${fmtMoney(rec.currency, rec.variance)}</td>
+              <td style="white-space:nowrap;">${esc(fmtDateTime(rec.updatedAt || rec.createdAt))}</td>
+              <td style="white-space:nowrap;">
+                <button type="button" class="btn btn--outline btn--sm" data-fin-dl="${esc(rec.recordId)}">⬇ PDF</button>
+                ${rec.status === "DRAFT" ? `<button type="button" class="btn btn--primary btn--sm" data-fin-load="${esc(rec.recordId)}">Edit Draft</button>` : ""}
+              </td>
+            </tr>`).join("")}</tbody>
+          </table></div>
+        </div>` : "";
+
+      bodyEl.innerHTML = `
+        <div class="admin-card uaf-letterhead-wrap" style="padding:0;overflow:hidden;">
+          <!-- Official UAF Letterhead Preview Banner -->
+          <div class="uaf-letterhead">
+            <img src="assets/uaf-logo.png?v=35" alt="UAF Logo" class="uaf-letterhead__logo" />
+            <div class="uaf-letterhead__brand">
+              <div class="uaf-letterhead__title">Upskill Africa Foundation (UAF)</div>
+              <div class="uaf-letterhead__motto">Motto: Inclusive Education for All</div>
+            </div>
+            <div class="uaf-letterhead__contact">
+              <div><a href="https://www.upskillafrica.org" target="_blank" rel="noopener noreferrer">www.upskillafrica.org</a></div>
+              <div><a href="mailto:upskillafrica.lr@gmail.com">upskillafrica.lr@gmail.com</a></div>
+              <div>WhatsApp: +231(0)889541712 · Tel: +231770044011</div>
+              <div>Booker's Town, Pipeline, Paynesville, Liberia</div>
+            </div>
+          </div>
+          <div class="uaf-letterhead__bar"><span></span><span></span></div>
+
+          <div style="padding:20px;">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:14px;">
+              <div>
+                <h3 style="margin:0;color:var(--uaf-navy-800);">Project Financial Record — ${esc(p.title)}</h3>
+                <p class="admin-muted" style="margin:3px 0 0;">${finState.recordId ? `Editing draft <code>${esc(finState.recordId)}</code>` : "New financial record"} · Official UAF letterhead PDF generated automatically on download &amp; submission.</p>
+              </div>
+              <div class="form-field" style="margin:0;min-width:110px;">
+                <label for="pf-fin-cur">Currency</label>
+                <select id="pf-fin-cur">${["USD", "LRD", "EUR", "GBP"].map((c) => `<option ${finState.currency === c ? "selected" : ""}>${c}</option>`).join("")}</select>
+              </div>
+            </div>
+
+            <div class="admin-stats-grid" style="margin-bottom:18px;">
+              <div class="admin-stat-card"><div class="admin-stat-card__label">Total Approved Budget</div><div class="admin-stat-card__value" id="fin-tot-app" style="color:var(--uaf-navy-800);">${fmtMoney(cur, tApp)}</div></div>
+              <div class="admin-stat-card"><div class="admin-stat-card__label">Total Actual Spent</div><div class="admin-stat-card__value" id="fin-tot-act" style="color:var(--uaf-red-600);">${fmtMoney(cur, tAct)}</div></div>
+              <div class="admin-stat-card"><div class="admin-stat-card__label">Remaining Balance / Variance</div><div class="admin-stat-card__value" id="fin-tot-var" style="color:${varAmt < 0 ? "var(--uaf-red-600)" : "var(--green-700)"};">${fmtMoney(cur, varAmt)}</div></div>
+            </div>
+
+            <!-- Table 1: Approved Budget -->
+            <div style="display:flex;justify-content:space-between;align-items:center;margin:16px 0 8px;">
+              <h4 style="margin:0;font-size:13px;text-transform:uppercase;letter-spacing:.04em;color:var(--uaf-navy-800);">1. Approved Budget Details</h4>
+              <button type="button" id="bf-add-row" class="btn btn--outline btn--sm">+ Add Budget Line</button>
+            </div>
+            <div class="admin-table-wrap" style="margin-bottom:18px;"><table class="admin-table">
+              <thead><tr><th style="width:36px;">#</th><th style="width:150px;">Amount (${cur})</th><th>Purpose</th><th>Justification</th><th style="width:48px;"></th></tr></thead>
+              <tbody>${finState.approved.map((it, i) => `<tr data-bf-row="${i}">
+                <td>${i + 1}</td>
+                <td><input type="number" step="0.01" min="0" class="bf-amt" value="${esc(it.amount || "")}" style="${INPUT}padding:6px 8px;" placeholder="0.00" /></td>
+                <td><input type="text" class="bf-purp" value="${esc(it.purpose || "")}" style="${INPUT}padding:6px 8px;" placeholder="Budget line item purpose" /></td>
+                <td><input type="text" class="bf-just" value="${esc(it.justification || "")}" style="${INPUT}padding:6px 8px;" placeholder="Reason / justification" /></td>
+                <td><button type="button" class="btn btn--outline btn--sm" data-bf-rm="${i}" style="color:var(--red-700);padding:4px 8px;">✕</button></td>
+              </tr>`).join("")}</tbody>
+            </table></div>
+
+            <!-- Table 2: Actual Expenditures -->
+            <div style="display:flex;justify-content:space-between;align-items:center;margin:16px 0 8px;">
+              <h4 style="margin:0;font-size:13px;text-transform:uppercase;letter-spacing:.04em;color:var(--uaf-red-700);">2. Actual Expenditures</h4>
+              <button type="button" id="af-add-row" class="btn btn--outline btn--sm">+ Add Actual Line</button>
+            </div>
+            <div class="admin-table-wrap" style="margin-bottom:18px;"><table class="admin-table">
+              <thead><tr><th style="width:36px;">#</th><th style="width:150px;">Amount (${cur})</th><th>Purpose</th><th style="width:165px;">Date</th><th style="width:48px;"></th></tr></thead>
+              <tbody>${finState.actual.map((it, i) => `<tr data-af-row="${i}">
+                <td>${i + 1}</td>
+                <td><input type="number" step="0.01" min="0" class="af-amt" value="${esc(it.amount || "")}" style="${INPUT}padding:6px 8px;" placeholder="0.00" /></td>
+                <td><input type="text" class="af-purp" value="${esc(it.purpose || "")}" style="${INPUT}padding:6px 8px;" placeholder="What was spent" /></td>
+                <td><input type="date" class="af-date" value="${esc(it.date || "")}" style="${INPUT}padding:6px 8px;" /></td>
+                <td><button type="button" class="btn btn--outline btn--sm" data-af-rm="${i}" style="color:var(--red-700);padding:4px 8px;">✕</button></td>
+              </tr>`).join("")}</tbody>
+            </table></div>
+
+            ${area("pf-fin-notes", "Financial Notes / Remarks", finState.notes, 2)}
+
+            <!-- Official Signatures Block -->
+            <div class="uaf-sig-grid">
+              <div class="uaf-sig-box">
+                <div class="uaf-sig-title">Prepared &amp; Verified By (Finance Officer)</div>
+                ${field("pf-fin-fo", "Finance Officer Name", finState.financeOfficerName)}
+                <div class="uaf-sig-line"></div>
+                <div class="admin-muted" style="font-size:11.5px;">Signature &amp; Date — <span id="sig-fo-preview">${esc(finState.financeOfficerName || "______________________")}</span></div>
+              </div>
+              <div class="uaf-sig-box">
+                <div class="uaf-sig-title">Approved By (Executive Director)</div>
+                ${field("pf-fin-ed", "Executive Director Name", finState.edName)}
+                <div class="uaf-sig-line"></div>
+                <div class="admin-muted" style="font-size:11.5px;">Signature &amp; Date — <span id="sig-ed-preview">${esc(finState.edName || "______________________")}</span></div>
+              </div>
+            </div>
+
+            <div id="fin-err" class="admin-error is-hidden" style="margin-top:12px;"></div>
+            <div class="phase-actions-bar" style="margin-top:14px;">
+              <button type="button" id="fin-save-draft" class="btn btn--outline">💾 Save Draft</button>
+              <button type="button" id="fin-dl-pdf" class="btn btn--outline">⬇ Download Letterhead PDF</button>
+              <button type="button" id="fin-submit" class="btn btn--primary">✓ Submit Financial Record (Admin &amp; Email)</button>
+            </div>
+          </div>
+
+          <div class="uaf-letterhead__foot">
+            <a href="https://www.upskillafrica.org" target="_blank" rel="noopener noreferrer">www.upskillafrica.org</a> ·
+            +231770044011 · +231(0)889541712 ·
+            <a href="mailto:upskillafrica.lr@gmail.com">upskillafrica.lr@gmail.com</a> · UpSkill Africa Foundation
+          </div>
+        </div>
+        ${historyHtml}`;
+
+      // Wire dynamic inputs for live totals
+      $("#pf-fin-cur").addEventListener("change", () => { syncFinFromDom(); drawFin(); });
+      bodyEl.querySelectorAll(".bf-amt,.af-amt,#pf-fin-fo,#pf-fin-ed").forEach((el) => el.addEventListener("input", () => { syncFinFromDom(); updateTotals(); }));
+      $("#bf-add-row").addEventListener("click", () => { syncFinFromDom(); finState.approved.push({ amount: "", purpose: "", justification: "" }); drawFin(); });
+      $("#af-add-row").addEventListener("click", () => { syncFinFromDom(); finState.actual.push({ amount: "", purpose: "", date: new Date().toISOString().slice(0, 10) }); drawFin(); });
+      bodyEl.querySelectorAll("[data-bf-rm]").forEach((b) => b.addEventListener("click", () => { syncFinFromDom(); finState.approved.splice(Number(b.dataset.bfRm), 1); if (!finState.approved.length) finState.approved.push({ amount: "", purpose: "", justification: "" }); drawFin(); }));
+      bodyEl.querySelectorAll("[data-af-rm]").forEach((b) => b.addEventListener("click", () => { syncFinFromDom(); finState.actual.splice(Number(b.dataset.afRm), 1); if (!finState.actual.length) finState.actual.push({ amount: "", purpose: "", date: new Date().toISOString().slice(0, 10) }); drawFin(); }));
+
+      async function persistFin(saveAsDraft) {
+        syncFinFromDom();
+        const err = $("#fin-err"); err.classList.add("is-hidden");
+        const btn = saveAsDraft ? $("#fin-save-draft") : $("#fin-submit");
+        const orig = btn.textContent;
+        btn.disabled = true; btn.textContent = saveAsDraft ? "Saving Draft…" : "Submitting & Building PDF…";
+        const r = await callApi("saveProgramFinancial", {
+          token: session.token, programId: p.id, recordId: finState.recordId,
+          currency: finState.currency, approvedBudget: finState.approved, actualExpenses: finState.actual,
+          financeOfficerName: finState.financeOfficerName, edName: finState.edName, notes: finState.notes,
+          saveAsDraft
+        });
+        btn.disabled = false; btn.textContent = orig;
+        if (!r.ok) { err.textContent = r.error || "Failed."; err.classList.remove("is-hidden"); return; }
+        if (r.base64 && r.fileName) T.downloadBase64(r.base64, r.fileName, "application/pdf");
+        toast(saveAsDraft ? "Financial record draft saved." : "Financial record submitted, archived to Files & emailed!", "success");
+        renderFinancialTab(p);
+      }
+
+      $("#fin-save-draft").addEventListener("click", () => persistFin(true));
+      $("#fin-submit").addEventListener("click", () => {
+        if (!confirm("Submit this Project Financial Record? A signed UAF Letterhead PDF will be saved to Admin Files and emailed to upskillafrica.lr@gmail.com.")) return;
+        persistFin(false);
+      });
+      $("#fin-dl-pdf").addEventListener("click", async (e) => {
+        syncFinFromDom();
+        const btn = e.target, orig = btn.textContent;
+        btn.disabled = true; btn.textContent = "Building PDF…";
+        const r = await callApi("generateProgramFinancialPdf", {
+          token: session.token, programId: p.id, currency: finState.currency,
+          approvedBudget: finState.approved, actualExpenses: finState.actual,
+          financeOfficerName: finState.financeOfficerName, edName: finState.edName, notes: finState.notes
+        });
+        btn.disabled = false; btn.textContent = orig;
+        if (r.ok && r.base64) { T.downloadBase64(r.base64, r.fileName, "application/pdf"); toast("PDF downloaded.", "success"); }
+        else toast(r.error || "Could not generate PDF.", "error");
+      });
+
+      bodyEl.querySelectorAll("[data-fin-dl]").forEach((b) => b.addEventListener("click", async () => {
+        b.disabled = true;
+        const r = await callApi("generateProgramFinancialPdf", { token: session.token, programId: p.id, recordId: b.dataset.finDl });
+        b.disabled = false;
+        if (r.ok && r.base64) T.downloadBase64(r.base64, r.fileName, "application/pdf");
+        else toast(r.error || "PDF download failed.", "error");
+      }));
+      bodyEl.querySelectorAll("[data-fin-load]").forEach((b) => b.addEventListener("click", () => {
+        const rec = records.find((x) => x.recordId === b.dataset.finLoad);
+        if (!rec) return;
+        finState.recordId = rec.recordId; finState.currency = rec.currency;
+        finState.approved = rec.approvedBudget.length ? rec.approvedBudget.map((x) => Object.assign({}, x)) : [{ amount: "", purpose: "", justification: "" }];
+        finState.actual = rec.actualExpenses.length ? rec.actualExpenses.map((x) => Object.assign({}, x)) : [{ amount: "", purpose: "", date: "" }];
+        finState.financeOfficerName = rec.financeOfficerName || ""; finState.edName = rec.edName || ""; finState.notes = rec.notes || "";
+        drawFin();
+      }));
+    }
+
+    drawFin();
   }
 
   window.__uafRegisterAdminModule && window.__uafRegisterAdminModule("programs", render);
